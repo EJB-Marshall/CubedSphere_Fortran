@@ -3,7 +3,7 @@ from matplotlib import pyplot as plt
 import h5py
 
 
-Output_1 = h5py.File('./HDF_Files/test_save3.hdf5', 'r')
+Output_1 = h5py.File('./HDF_Files/output.hdf5', 'r')
 t = Output_1['Time'][:]
 x_coords = Output_1['x_coordinates'][:,:]
 y_coords = Output_1['y_coordinates'][:,:]
