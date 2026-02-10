@@ -23,11 +23,14 @@ python3 -O run_sim.py -N 100 -f output.hdf5
 ```
 The results of the simulation are saved to the file output.hdf5 in the folder /examples/advection/HDF_Files.
 
+The code is compiled using OpenMP by default. Currently this is only used in the Runge-Kutta subroutines when computing the RHS of the PDE. On a 2021 Macbook Pro with M1 Pro chip, using 6 threads resulted in an approx 2.5-3 times speed up for the advection equation with a resolution of 6x200x200.
+
 There is also a bare bones python script plot_patch.py to plot the results.
 
 ## To do:
 
 * Implement Jacobian transformations for boundary data of vector/tensor quantities
 * Implement high-order reconstruction routines (e.g. WENO)
-* Parallelise the main evolution routines
+* Implement MPI domain decompositions
+* Further speed optimisations...
 * Mesh refinement?
