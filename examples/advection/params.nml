@@ -1,11 +1,11 @@
 &Grid_Params
-Nx = 100
-Ny = 100
+Nx = 512
+Ny = 512
 Ngz = 2
 /
 
 &Sim_Params
 t0 = 0.0
 tend = 1.0
-filename = 'test_save3.hdf5'
+filename = 'output.hdf5'
 /

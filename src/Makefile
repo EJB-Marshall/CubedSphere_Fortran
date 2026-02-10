@@ -1,7 +1,7 @@
 # Makefile for src
 
 FC = gfortran
-FFLAGS = -Wall -Wextra -O3 -fbounds-check  -I/opt/homebrew/include
+FFLAGS = -Wall -Wextra -O3 -fbounds-check -I/opt/homebrew/include -fopenmp 
 LDFLAGS = -L/opt/homebrew/lib \
 		-lhdf5_fortran -lhdf5_f90cstub -lhdf5
 AR = ar
@@ -50,7 +50,7 @@ $(LIB): $(OBJ)
 .PHONY: clean
 
 clean:
-	@rm -f *.o *.mod 
+	@rm -f *.o *.mod *.a
 
 
 #-------------------------

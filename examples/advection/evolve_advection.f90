@@ -13,7 +13,11 @@ implicit none
 type(patch) :: patches(6)
 type(advection) :: advection_sys
 type(simulation) :: advec_simulation
+integer :: beginning, end
+real(dp) :: rate
 
+!Timing code
+call system_clock(beginning, rate)
 
 !#######################################
 !# Load Simulation Parameters
@@ -36,7 +40,11 @@ call initialise_advection_data(patches)
 !Initialise simulation
 call initialise_simulation(patches,0.25_dp,t0,tend,filename,advec_simulation)
 
+
 call advec_simulation%evolve_system()
+
+call system_clock(end)
+print *, "elapsed time: ", real(end - beginning) / real(rate)
 
 
 end program evolve_advection

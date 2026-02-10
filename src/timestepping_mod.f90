@@ -3,6 +3,7 @@ module timestepping_mod
     use read_parameters_mod, only: Nx, Ny, Ngz
     use boundary_data_mod
     use interp_boundary_mod, only: interp_ghost_points
+    use jacobian_mod, only: transform_vectors
     use patch_mod
 
 
@@ -38,50 +39,70 @@ module timestepping_mod
         y3(:,:,:,:) = 0.0_dp
 
         t0 = patches(1)%tl_current%t
+        !$omp parallel do default(shared) private(p)
         do p = 1,6
             y0(p,:,:,:) = patches(p)%tl_current%soln
             
         end do
+        !$omp end parallel do
 
         call update_ghost_points(y0) ! Update Boundary Conditions
         call interp_ghost_points(patches,y0) ! Interpolate new boundary data
+        if (patches(1)%system%Nvec > 0) then ! Transform vector ghost data using Jacobian, if necessary
+            call transform_vectors(patches,y0)
+        end if
 
 
         ! Step 1
+        !$omp parallel do default(shared) private(p)
         do p = 1,6
             call patches(p)%system%compute_rhs(t0,y0(p,:,:,:),patches(p)%cgrid,p,k1(p,:,:,:))
             y1(p,:,:,:) = y0(p,:,:,:) + 0.5_dp*dt*k1(p,:,:,:)
         end do
+        !$omp end parallel do
 
         call update_ghost_points(y1) ! Update Boundary Conditions
         call interp_ghost_points(patches,y1) ! Interpolate new boundary data
+        if (patches(1)%system%Nvec > 0) then ! Transform vector ghost data using Jacobian, if necessary
+            call transform_vectors(patches,y1)
+        end if
         
         ! Step 2
+        !$omp parallel do default(shared) private(p)
         do p = 1,6
             call patches(p)%system%compute_rhs(t0+0.5_dp*dt,y1(p,:,:,:),patches(p)%cgrid,p,k2(p,:,:,:))
             y2(p,:,:,:) = y0(p,:,:,:) + 0.5_dp*dt*k2(p,:,:,:)
         end do
+        !$omp end parallel do
 
         call update_ghost_points(y2) ! Update Boundary Conditions
         call interp_ghost_points(patches,y2) ! Interpolate new boundary data
+        if (patches(1)%system%Nvec > 0) then ! Transform vector ghost data using Jacobian, if necessary
+            call transform_vectors(patches,y2)
+        end if
 
         ! Step 3
+        !$omp parallel do default(shared) private(p)
          do p = 1,6
             call patches(p)%system%compute_rhs(t0+0.5_dp*dt,y2(p,:,:,:),patches(p)%cgrid,p,k3(p,:,:,:))
             y3(p,:,:,:) = y0(p,:,:,:) + dt*k3(p,:,:,:)
         end do
+        !$omp end parallel do
  
         call update_ghost_points(y3) ! Update Boundary Conditions
         call interp_ghost_points(patches,y3) ! Interpolate new boundary data
+        if (patches(1)%system%Nvec > 0) then ! Transform vector ghost data using Jacobian, if necessary
+            call transform_vectors(patches,y3)
+        end if
 
         ! Step 4
+        !$omp parallel do default(shared) private(p)
          do p = 1,6
             call patches(p)%system%compute_rhs(t0+dt,y3(p,:,:,:),patches(p)%cgrid,p,k4(p,:,:,:))
             y0(p,:,:,:) = y0(p,:,:,:) + dt*((1.0_dp/6.0_dp)*k1(p,:,:,:) + (1.0_dp/3.0_dp)*k2(p,:,:,:) &
                             + (1.0_dp/3.0_dp)*k3(p,:,:,:)  + (1.0_dp/6.0_dp)*k4(p,:,:,:))
         end do
-        ! call update_ghost_points(patches,y0) ! Update Boundary Conditions
-        ! ! call interp_ghost_points(patches,y0) ! Interpolate new boundary data
+        !$omp end parallel do
 
         
         ! Update current timelevel array
@@ -125,6 +146,9 @@ module timestepping_mod
 
         call update_ghost_points(y0)
         call interp_ghost_points(patches,y0) 
+        if (patches(1)%system%Nvec > 0) then ! Transform vector ghost data using Jacobian, if necessary
+            call transform_vectors(patches,y0)
+        end if
 
         ! Step 1
         do p = 1,6
@@ -134,6 +158,9 @@ module timestepping_mod
                 
         call update_ghost_points(y1) ! Update Boundary Conditions
         call interp_ghost_points(patches,y1) ! Interpolate new boundary data
+        if (patches(1)%system%Nvec > 0) then ! Transform vector ghost data using Jacobian, if necessary
+            call transform_vectors(patches,y1)
+        end if
         
         ! Step 2
         do p = 1,6
@@ -143,6 +170,9 @@ module timestepping_mod
 
         call update_ghost_points(y2) ! Update Boundary Conditions
         call interp_ghost_points(patches,y2) ! Interpolate new boundary data
+        if (patches(1)%system%Nvec > 0) then ! Transform vector ghost data using Jacobian, if necessary
+            call transform_vectors(patches,y2)
+        end if
 
 
         ! Step 3

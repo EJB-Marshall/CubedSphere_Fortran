@@ -1,11 +1,10 @@
 FC = gfortran
-FFLAGS = -Wall -Wextra -O3 
-MAKEFILE_DIR = $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+FFLAGS = -Wall -Wextra -O3 -fbounds-check -fopenmp 
 SRC_DIR = ../../src
 LIB_DIR = ../../src
 LIB_NAME = libCS_modules.a
-LDFLAGS = -L/opt/homebrew/lib \
-		-lhdf5_fortran -lhdf5_f90cstub -lhdf5
+LDFLAGS = -fopenmp -L/opt/homebrew/lib \
+		-lhdf5_fortran -lhdf5_f90cstub -lhdf5 
 
 # Include path for modules
 INCLUDE_FLAGS = -I$(SRC_DIR)
@@ -56,7 +55,7 @@ setup:
 # Clean up object/mod/executable files etc. 
 
 clean:
-	@rm -f *.o *.mod
+	@rm -f *.o *.mod 
 
 #-------------------------
 # Dependencies 
