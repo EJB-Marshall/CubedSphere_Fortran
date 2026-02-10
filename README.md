@@ -15,13 +15,13 @@ This should compile the main cubed sphere library as well as the local advection
 After compiling the code, a simulation can be run using the python file run_sim.py. This script creates a namelist file with the simulation parameters and takes the following the command line arguments:
 
 N - The number of grid cells in both x and y directions. (The current implementation assumes the same number of points along both directions to simplify interpolation at ghost points) <br/>
-f - The name of the file to be saved (Need to include the .hdf5 extension in this argument! e.g. -f results.hdf5 will save an hdf5 file called results. The file path in hdf_io_mod.f90 for saved HDF5 files will also need to be modified for your system.)
+f - The name of the HDF5 file to be saved (Need to include the .hdf5 extension in this argument! e.g. -f results.hdf5 will save an hdf5 file called results.)
 
 For example, a simulation with a 100x100 resolution on each coordinate patch can be run using 
 ```
 python3 -O run_sim.py -N 100 -f output.hdf5 
 ```
-The results of the simulation are saved in the HDF5 file output.hdf which is located in the folder /examples/advection/HDF_Files.
+The results of the simulation are saved to the file output.hdf5 in the folder /examples/advection/HDF_Files.
 
 ## To do:
 
