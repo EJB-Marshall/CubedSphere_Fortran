@@ -1,0 +1,81 @@
+# Makefile for src
+
+FC = gfortran
+FFLAGS = -Wall -Wextra -O3 -fbounds-check  -I/opt/homebrew/include
+LDFLAGS = -L/opt/homebrew/lib \
+		-lhdf5_fortran -lhdf5_f90cstub -lhdf5
+AR = ar
+ARFLAGS = rcs
+
+LIB = libCS_modules.a
+
+#-------------------------
+# Source Files
+#-------------------------
+
+
+# Source files (in dependency order)
+SRC = real_type_mod.f90 \
+read_parameters_mod.f90 \
+grid_mod.f90 \
+diff_op_mod.f90 \
+timelevel_mod.f90 \
+pde_system_mod.f90 \
+patch_mod.f90 \
+transform_vector_mod.f90 \
+coordinate_conversions_mod.f90 \
+boundary_data_mod.f90 \
+interp_boundary_mod.f90 \
+jacobian_mod.f90 \
+timestepping_mod.f90 \
+simulation_mod.f90 \
+hdf5_IO_mod.f90 \
+cubed_sphere_mod.f90 \
+
+
+# Object files
+OBJ = $(SRC:.f90=.o)
+
+# Default target:
+all: $(LIB)
+
+# Build the library
+$(LIB): $(OBJ)
+	$(AR) $(ARFLAGS) $@ $^
+	@echo "Common library $(LIB) created successfully"
+
+%.o : %.f90
+	$(FC) $(FFLAGS) -o $@ -c $<
+
+.PHONY: clean
+
+clean:
+	@rm -f *.o *.mod 
+
+
+#-------------------------
+# Dependencies 
+#-------------------------
+
+read_parameters_mod.o: real_type_mod.o
+grid_mod.o: real_type_mod.o
+diff_op_mod.o: real_type_mod.o grid_mod.o
+timelevel_mod.o: real_type_mod.o
+pde_system_mod.o: real_type_mod.o grid_mod.o
+patch_mod.o: real_type_mod.o grid_mod.o timelevel_mod.o pde_system_mod.o 
+transform_vector_mod.o: real_type_mod.o grid_mod.o patch_mod.o read_parameters_mod.o 
+coordinate_conversions_mod.o: real_type_mod.o grid_mod.o patch_mod.o 
+boundary_data_mod.o: real_type_mod.o grid_mod.o patch_mod.o read_parameters_mod.o 
+interp_boundary_mod.o: real_type_mod.o patch_mod.o grid_mod.o read_parameters_mod.o coordinate_conversions_mod.o 
+jacobian_mod.o: real_type_mod.o patch_mod.o read_parameters_mod.o coordinate_conversions_mod.o 
+timestepping_mod.o: real_type_mod.o read_parameters_mod.o boundary_data_mod.o interp_boundary_mod.o patch_mod.o 
+simulation_mod.o: real_type_mod.o patch_mod.o timestepping_mod.o hdf5_IO_mod.o
+hdf5_IO_mod.o: real_type_mod.o patch_mod.o 
+cubed_sphere_mod.o: real_type_mod.o grid_mod.o patch_mod.o coordinate_conversions_mod.o
+
+
+
+
+
+
+

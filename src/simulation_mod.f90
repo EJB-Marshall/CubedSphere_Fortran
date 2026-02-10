@@ -1,0 +1,147 @@
+module simulation_mod
+    use real_type_mod, only: dp
+    use patch_mod
+    use timestepping_mod, only: rk4, rk3
+    use hdf5_IO_mod
+    implicit none
+
+    ! public
+    ! private
+
+
+    type :: simulation 
+
+    real(dp) :: CFL, t0, tend
+    type(patch) :: patches(6)
+    character(len=128) :: filename
+
+    contains 
+    
+    procedure :: evolve_system
+    
+
+    end type simulation
+
+
+    contains
+
+    subroutine evolve_system(this)
+        implicit none
+        class(simulation), intent(inout) :: this
+        integer :: i, p, Nx, Ny, Nvar 
+        real(dp) :: dt, tsave, CS_max
+
+        !# File and Storage Buffer Variables
+        integer, parameter :: buffer_size = 1000
+        real(dp), allocatable :: solution_buffer(:,:,:,:,:)
+        real(dp) :: time_buffer(buffer_size)
+        integer :: buffer_index = 0
+
+        Nx = this%patches(1)%cgrid%Nx
+        Ny = this%patches(1)%cgrid%Ny
+        Nvar = this%patches(1)%system%Nvar
+
+
+        ! Allocate buffer and save initial data
+        allocate(solution_buffer(6, Nx, Ny, Nvar, buffer_size))
+        buffer_index = 1
+        do p = 1,6
+            solution_buffer(p,:,:,:, buffer_index) = this%patches(p)%tl_current%soln(1:Nx,1:Ny,:)
+        end do 
+        tsave = 0.01_dp ! How frequently we save initial data
+
+        
+
+
+        ! Initialise HDF5 File
+        call initialise_hdf(trim(this%filename),this%patches,buffer_size)
+
+        ! Set timestep - This needs to be updated to account for characteristic speeds etc.
+        dt = this%CFL * this%patches(1)%cgrid%dx
+
+        i = 0
+
+        do while (this%t0 < this%tend)
+
+        CS_max = 0.0_dp
+
+        do p = 1, 6
+            ! Access the speed stored in each patch's specific advection instance
+            CS_max = max(CS_max, this%patches(p)%system%CS_x, this%patches(p)%system%CS_y)
+        end do
+
+            dt = min(this%CFL*this%patches(1)%cgrid%dx/CS_max,&
+                    this%CFL*this%patches(1)%cgrid%dx)
+
+            i = i + 1
+
+            call rk4(this%patches,dt)
+
+            ! Update time after a single timestep
+            ! This needs to be cleaned up! Don't need to store time in simulation and patches (why is each patch storing time twice?)
+            this%t0 = this%t0 + dt
+            do p = 1,6
+                this%patches(p)%tl_current%t = this%patches(p)%tl_current%t + dt
+                this%patches(p)%t = this%patches(p)%t + dt
+            end do
+
+
+            
+            !# Future Saving
+            if (this%t0 >= tsave) then 
+                buffer_index = buffer_index + 1
+                do p = 1,6
+                    solution_buffer(p,:,:,:, buffer_index) = this%patches(p)%tl_current%soln(1:Nx,1:Ny,:)
+                end do 
+
+                time_buffer(buffer_index) = this%t0
+                tsave = tsave + 0.01_dp
+                ! print *, "t is", t0
+                ! print *, "dt is", dt
+                ! print *, " "
+                
+                ! Save buffer array to file when full
+                if (buffer_index == buffer_size) then
+                    call write_to_hdf(solution_buffer,time_buffer,buffer_index,Nx,Ny,Nvar)
+                    buffer_index = 0
+                end if
+                
+                ! steps = 0
+            end if
+
+
+        end do
+
+        ! Save any remaining data in buffer array
+        if (buffer_index > 0) then
+            call write_to_hdf(solution_buffer,time_buffer,buffer_index,Nx,Ny,Nvar)
+        end if
+
+        ! Close HDF file
+        call close_hdf()
+        deallocate(solution_buffer)
+
+
+    end subroutine evolve_system
+
+
+
+    subroutine initialise_simulation(patches,CFL,t0, tend, filename, sim_obj)
+        implicit none
+        type(patch), intent(in) :: patches(6)
+        type(simulation), intent(out) :: sim_obj
+        real(dp) :: CFL, t0, tend
+        character(len=128) :: filename
+        
+        sim_obj%patches = patches
+        sim_obj%CFL = CFL
+        sim_obj%t0 = t0
+        sim_obj%tend = tend
+        sim_obj%filename = filename
+        
+
+        
+    end subroutine initialise_simulation
+    
+    
+end module simulation_mod
