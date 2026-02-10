@@ -1,5 +1,5 @@
 # CubedSphere_Fortran
-A Fortran library to solve hyperbolic PDEs with S2 spatial topology using finite volume methods. This code is based on the equiangular gnomic decomposition described in the paper Ronchi et al. 1996 (https://www.sciencedirect.com/science/article/abs/pii/S0021999196900479)
+A Fortran library to solve hyperbolic PDEs with S2 spatial topology using finite volume methods. This code is based on the equiangular gnomic decomposition described in the 1996 paper by Ronchi et al. (https://www.sciencedirect.com/science/article/abs/pii/S0021999196900479)
 
 This library is a work in progress and it may contain bugs/errors! It currently only has one example implementation of advection around a sphere using 2nd-order TVD central upwind finite volume methods. 
 
