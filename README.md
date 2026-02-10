@@ -23,6 +23,8 @@ python3 -O run_sim.py -N 100 -f output.hdf5
 ```
 The results of the simulation are saved to the file output.hdf5 in the folder /examples/advection/HDF_Files.
 
+There is also a bare bones python script plot_patch.py to plot the results.
+
 ## To do:
 
 * Implement Jacobian transformations for boundary data of vector/tensor quantities
