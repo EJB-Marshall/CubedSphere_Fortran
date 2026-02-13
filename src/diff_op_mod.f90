@@ -44,6 +44,10 @@ module diff_op_mod
     ! Piecewise Linear Reconstruction (2nd Order)
     !------------------------------------------------
 
+    ! This code should be changed to use loops like the WENO5 reconstruction
+    ! so it doesn't have to initialise the arrays ratio_x/y and phi
+    ! This might make it faster...
+
     subroutine linear_reconstruct(Nvar,cgrid,u,u_plus_x,u_minus_x,u_plus_y,u_minus_y)
         implicit none
         type(grid), intent(in) :: cgrid
@@ -127,7 +131,10 @@ module diff_op_mod
     ! Note that fifth-order reconstruction 
     ! requires 3 ghost points on each side!
 
-    ! See Alex Pandya PhD thesis Page 67/68 for reconstruction/weight formulas
+    ! See Zhang, Y-T., and C-W. Shu. "ENO and WENO schemes",
+    ! Handbook of numerical analysis, vol. 17, pp. 103-122. Elsevier, 2016.
+    ! for details on stencil formulas
+
 
     subroutine WENO5_reconstruct(Nvar,cgrid,u,u_plus_x,u_minus_x,u_plus_y,u_minus_y)
         implicit none
@@ -160,31 +167,22 @@ module diff_op_mod
                                 u_minus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)
 
         ! Grid vars
-        integer :: Nx, Ny, Ngz
+        integer :: Nx, Ny, Ngz, i, j, k
 
         ! Reconstruction Stencils                        
-        real(dp) :: u0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    u1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    u2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)
+        real(dp) :: u0, u1, u2
 
         ! Weights                        
-        real(dp) :: w0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    w1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    w2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)
+        real(dp) :: w0, w1, w2
 
         ! Smoothness Indicators and related parameters   
-        real(dp) :: alpha0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    alpha1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    alpha2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), & 
-                    alphasum(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)
+        real(dp) :: alpha0, alpha1, alpha2, alphasum
 
-        real(dp) :: beta0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    beta1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    beta2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)
+        real(dp) :: beta0, beta1, beta2
         real(dp), parameter :: d0 = 3.0_dp/10.0_dp, d1 = 3.0_dp/5.0_dp, d2 = 1.0_dp/10.0_dp
 
         ! Small parameter to avoid division by zero errors
-        real(dp), parameter :: eps = 1e-6_dp
+        real(dp), parameter :: eps = 1e-16_dp
 
         ! Initialise arrays to zero
         u0 = 0.0_dp
@@ -211,92 +209,93 @@ module diff_op_mod
 
         ! Calculate Reconstruction Stencils
 
-        u0(0:Nx+1,:,:) = 1.0_dp/3.0_dp*u(0:Nx+1,:,:) + 5.0_dp/6.0_dp*u(1:Nx+2,:,:) - 1.0_dp/6.0_dp*u(2:Nx+3,:,:)
+        
+        do k = 1, Nvar
+            do j = 1,Ny
+                do i = 0,Nx+1
 
-        u1(0:Nx+1,:,:) = -1.0_dp/6.0_dp*u(-1:Nx,:,:) + 5.0_dp/6.0_dp*u(0:Nx+1,:,:) + 1.0_dp/3.0_dp*u(1:Nx+2,:,:)
+                    u0 = 1.0_dp/3.0_dp*u(i,j,k) + 5.0_dp/6.0_dp*u(i+1,j,k) - 1.0_dp/6.0_dp*u(i+2,j,k)
 
-        u2(0:Nx+1,:,:) = 1.0_dp/3.0_dp*u(-2:Nx-1,:,:) - 7.0_dp/6.0_dp*u(-1:Nx,:,:) + 11.0_dp/6.0_dp*u(0:Nx+1,:,:)
+                    u1 = -1.0_dp/6.0_dp*u(i-1,j,k) + 5.0_dp/6.0_dp*u(i,j,k) + 1.0_dp/3.0_dp*u(i+1,j,k)
 
-        ! Calculate smoothness indicators and weights
+                    u2 = 1.0_dp/3.0_dp*u(i-2,j,k) - 7.0_dp/6.0_dp*u(i-1,j,k) + 11.0_dp/6.0_dp*u(i,j,k)
 
-        beta0(0:Nx+1,:,:) = 1.0_dp/4.0_dp*(3.0_dp*u(0:Nx+1,:,:) - 4.0_dp*u(1:Nx+2,:,:) + u(2:Nx+3,:,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(0:Nx+1,:,:) - 2.0_dp*u(1:Nx+2,:,:) + u(2:Nx+3,:,:))**(2.0_dp) 
+                    ! Calculate smoothness indicators and weights
 
-        beta1(0:Nx+1,:,:) = 1.0_dp/4.0_dp*(u(1:Nx+2,:,:) - u(-1:Nx,:,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(-1:Nx,:,:) - 2.0_dp*u(0:Nx+1,:,:) + u(1:Nx+2,:,:))**(2.0_dp) 
+                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i,j,k) - 4.0_dp*u(i+1,j,k) + u(i+2,j,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i,j,k) - 2.0_dp*u(i+1,j,k) + u(i+2,j,k))**(2.0_dp) 
+
+                    beta1 = 1.0_dp/4.0_dp*(u(i+1,j,k) - u(i-1,j,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i-1,j,k) - 2.0_dp*u(i,j,k) + u(i+1,j,k))**(2.0_dp) 
 
 
-        beta2(0:Nx+1,:,:) = 1.0_dp/4.0_dp*(u(-2:Nx-1,:,:) -4.0_dp*u(-1:Nx,:,:) + 3.0_dp*u(0:Nx+1,:,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(-2:Nx-1,:,:) - 2.0_dp*u(-1:Nx,:,:) + u(0:Nx+1,:,:))**(2.0_dp) 
+                    beta2 = 1.0_dp/4.0_dp*(u(i-2,j,k) -4.0_dp*u(i-1,j,k) + 3.0_dp*u(i,j,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i-2,j,k) - 2.0_dp*u(i-1,j,k) + u(i,j,k))**(2.0_dp) 
 
-                            
-        alpha0 = d0/(eps + beta0)**(2.0_dp)
-        alpha1 = d1/(eps + beta1)**(2.0_dp)
-        alpha2 = d2/(eps + beta2)**(2.0_dp)
+                                        
+                    alpha0 = d0/(eps + beta0)**(2.0_dp)
+                    alpha1 = d1/(eps + beta1)**(2.0_dp)
+                    alpha2 = d2/(eps + beta2)**(2.0_dp)
 
-        alphasum = alpha0 + alpha1 + alpha2
+                    alphasum = alpha0 + alpha1 + alpha2
 
-        w0 = alpha0/alphasum
-        w1 = alpha1/alphasum
-        w2 = alpha2/alphasum
+                    w0 = alpha0/alphasum
+                    w1 = alpha1/alphasum
+                    w2 = alpha2/alphasum
 
-        ! Calculate Reconstruction at interfaces
+                    ! Calculate Reconstruction at interfaces
 
-        u_minus_x = w0*u0 + w1*u1 + w2*u2
+                    u_minus_x(i,j,k) = w0*u0 + w1*u1 + w2*u2
+
+                end do
+            end do
+        end do
 
 
         !######## Reconstruction along y-direction ###########
 
-        ! Reset arrays to zero
-        u0 = 0.0_dp
-        u1 = 0.0_dp
-        u2 = 0.0_dp
-        w0 = 0.0_dp
-        w1 = 0.0_dp
-        w2 = 0.0_dp
-        alpha0 = 0.0_dp
-        alpha1 = 0.0_dp
-        alpha2 = 0.0_dp
-        alphasum = 0.0_dp
-        beta0 = 0.0_dp
-        beta1 = 0.0_dp
-        beta2 = 0.0_dp
+        do k = 1, Nvar
+            do j = 0,Ny+1
+                do i = 1,Nx
 
-        ! Calculate Reconstruction Stencils
+                    ! Calculate Reconstruction Stencils
 
-        u0(:,0:Ny+1,:) = 1.0_dp/3.0_dp*u(:,0:Ny+1,:) + 5.0_dp/6.0_dp*u(:,1:Ny+2,:) - 1.0_dp/6.0_dp*u(:,2:Ny+3,:)
+                    u0 = 1.0_dp/3.0_dp*u(i,j,k) + 5.0_dp/6.0_dp*u(i,j+1,k) - 1.0_dp/6.0_dp*u(i,j+2,k)
 
-        u1(:,0:Ny+1,:) = -1.0_dp/6.0_dp*u(:,-1:Ny,:) + 5.0_dp/6.0_dp*u(:,0:Ny+1,:) + 1.0_dp/3.0_dp*u(:,1:Ny+2,:)
+                    u1 = -1.0_dp/6.0_dp*u(i,j-1,k) + 5.0_dp/6.0_dp*u(i,j,k) + 1.0_dp/3.0_dp*u(i,j+1,k)
 
-        u2(:,0:Ny+1,:) = 1.0_dp/3.0_dp*u(:,-2:Ny-1,:) - 7.0_dp/6.0_dp*u(:,-1:Ny,:) + 11.0_dp/6.0_dp*u(:,0:Ny+1,:)
+                    u2 = 1.0_dp/3.0_dp*u(i,j-2,k) - 7.0_dp/6.0_dp*u(i,j-1,k) + 11.0_dp/6.0_dp*u(i,j,k)
 
-        ! Calculate smoothness indicators and weights
+                    ! Calculate smoothness indicators and weights
 
-        beta0(:,0:Ny+1,:) = 1.0_dp/4.0_dp*(3.0_dp*u(:,0:Ny+1,:) -4.0_dp*u(:,1:Ny+2,:) + u(:,2:Ny+3,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(:,0:Ny+1,:) - 2.0_dp*u(:,1:Ny+2,:) + u(:,2:Ny+3,:))**(2.0_dp) 
+                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i,j,k) -4.0_dp*u(i,j+1,k) + u(i,j+2,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i,j,k) - 2.0_dp*u(i,j+1,k) + u(i,j+2,k))**(2.0_dp) 
 
-        beta1(:,0:Ny+1,:) = 1.0_dp/4.0_dp*(u(:,1:Ny+2,:) - u(:,-1:Ny,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(:,-1:Ny,:) - 2.0_dp*u(:,0:Ny+1,:) + u(:,1:Ny+2,:))**(2.0_dp) 
+                    beta1 = 1.0_dp/4.0_dp*(u(i,j+1,k) - u(i,j-1,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i,j-1,k) - 2.0_dp*u(i,j,k) + u(i,j+1,k))**(2.0_dp) 
 
 
-        beta2(:,0:Ny+1,:) = 1.0_dp/4.0_dp*(u(:,-2:Ny-1,:) -4.0_dp*u(:,-1:Ny,:) + 3.0_dp*u(:,0:Ny+1,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(:,-2:Ny-1,:) - 2.0_dp*u(:,-1:Ny,:) + u(:,0:Ny+1,:))**(2.0_dp) 
+                    beta2 = 1.0_dp/4.0_dp*(u(i,j-2,k) -4.0_dp*u(i,j-1,k) + 3.0_dp*u(i,j,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i,j-2,k) - 2.0_dp*u(i,j-1,k) + u(i,j,k))**(2.0_dp) 
 
-                            
-        alpha0 = d0/(eps + beta0)**(2.0_dp)
-        alpha1 = d1/(eps + beta1)**(2.0_dp)
-        alpha2 = d2/(eps + beta2)**(2.0_dp)
+                                        
+                    alpha0 = d0/(eps + beta0)**(2.0_dp)
+                    alpha1 = d1/(eps + beta1)**(2.0_dp)
+                    alpha2 = d2/(eps + beta2)**(2.0_dp)
 
-        alphasum = alpha0 + alpha1 + alpha2
+                    alphasum = alpha0 + alpha1 + alpha2
 
-        w0 = alpha0/alphasum
-        w1 = alpha1/alphasum
-        w2 = alpha2/alphasum
+                    w0 = alpha0/alphasum
+                    w1 = alpha1/alphasum
+                    w2 = alpha2/alphasum
 
-        ! Calculate Reconstruction at interfaces
+                    ! Calculate Reconstruction at interfaces
 
-        u_minus_y = w0*u0 + w1*u1 + w2*u2
+                    u_minus_y(i,j,k) = w0*u0 + w1*u1 + w2*u2
 
+                end do
+            end do
+        end do
     
     end subroutine WENO5_left
 
@@ -309,31 +308,23 @@ module diff_op_mod
                                 u_plus_y(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)
 
         ! Grid vars
-        integer :: Nx, Ny, Ngz
+        integer :: Nx, Ny, Ngz, i, j, k
 
         ! Reconstruction Stencils                        
-        real(dp) :: u0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    u1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    u2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)
+        real(dp) :: u0, u1, u2
 
         ! Weights                        
-        real(dp) :: w0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    w1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    w2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)
+        real(dp) :: w0, w1, w2
 
         ! Smoothness Indicators and related parameters   
-        real(dp) :: alpha0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    alpha1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    alpha2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), & 
-                    alphasum(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)  
+        real(dp) :: alpha0, alpha1, alpha2, alphasum
 
-        real(dp) :: beta0(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    beta1(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar), &
-                    beta2(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,Nvar)
+        real(dp) :: beta0, beta1, beta2
+        ! real(dp), parameter :: d0 = 3.0_dp/10.0_dp, d1 = 3.0_dp/5.0_dp, d2 = 1.0_dp/10.0_dp
         real(dp), parameter :: d0 = 1.0_dp/10.0_dp, d1 = 3.0_dp/5.0_dp, d2 = 3.0_dp/10.0_dp
 
         ! Small parameter to avoid division by zero errors
-        real(dp), parameter :: eps = 1e-6_dp
+        real(dp), parameter :: eps = 1e-16_dp
 
         ! Initialise arrays to zero
         u0 = 0.0_dp
@@ -359,94 +350,94 @@ module diff_op_mod
         !######## Reconstruction along x-direction ###########
 
         ! Calculate Reconstruction Stencils
+
         
+        do k = 1, Nvar
+            do j = 1,Ny
+                do i = 0,Nx
 
-        u0(0:Nx+1,:,:) = -1.0_dp/6.0_dp*u(-2:Nx-1,:,:) + 5.0_dp/6.0_dp*u(-1:Nx,:,:) + 1.0_dp/3.0_dp*u(0:Nx+1,:,:)
+                    u0 = 1.0_dp/3.0_dp*u(i+1,j,k) + 5.0_dp/6.0_dp*u(i,j,k) - 1.0_dp/6.0_dp*u(i-1,j,k)
 
-        u1(0:Nx+1,:,:) = 1.0_dp/3.0_dp*u(-1:Nx,:,:) + 5.0_dp/6.0_dp*u(0:Nx+1,:,:) - 1.0_dp/6.0_dp*u(1:Nx+2,:,:)
+                    u1 = -1.0_dp/6.0_dp*u(i+2,j,k) + 5.0_dp/6.0_dp*u(i+1,j,k) + 1.0_dp/3.0_dp*u(i,j,k)
 
-        u2(0:Nx+1,:,:) = 11.0_dp/6.0_dp*u(0:Nx+1,:,:) - 7.0_dp/6.0_dp*u(1:Nx+2,:,:) + 1.0_dp/3.0_dp*u(2:Nx+3,:,:)
+                    u2 = 1.0_dp/3.0_dp*u(i+3,j,k) - 7.0_dp/6.0_dp*u(i+2,j,k) + 11.0_dp/6.0_dp*u(i+1,j,k)
 
-        ! Calculate smoothness indicators and weights
+                    ! Calculate smoothness indicators and weights
 
-        beta0(0:Nx+1,:,:) = 1.0_dp/4.0_dp*(3.0_dp*u(0:Nx+1,:,:) -4.0_dp*u(-1:Nx,:,:) + u(-2:Nx-1,:,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(0:Nx+1,:,:) - 2.0_dp*u(-1:Nx,:,:) + u(-2:Nx-1,:,:))**(2.0_dp) 
+                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i+1,j,k) - 4.0_dp*u(i,j,k) + u(i-1,j,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i+1,j,k) - 2.0_dp*u(i,j,k) + u(i-1,j,k))**(2.0_dp) 
 
-        beta1(0:Nx+1,:,:) = 1.0_dp/4.0_dp*(-u(1:Nx+2,:,:) + u(-1:Nx,:,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(-1:Nx,:,:) - 2.0_dp*u(0:Nx+1,:,:) + u(1:Nx+2,:,:))**(2.0_dp) 
+                    beta1 = 1.0_dp/4.0_dp*(u(i,j,k) - u(i+2,j,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i+2,j,k) - 2.0_dp*u(i+1,j,k) + u(i,j,k))**(2.0_dp) 
 
 
-        beta2(0:Nx+1,:,:) = 1.0_dp/4.0_dp*(u(2:Nx+3,:,:) -4.0_dp*u(1:Nx+2,:,:) + 3.0_dp*u(0:Nx+1,:,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(2:Nx+3,:,:) - 2.0_dp*u(1:Nx+2,:,:) + u(0:Nx+1,:,:))**(2.0_dp) 
+                    beta2 = 1.0_dp/4.0_dp*(u(i+2,j,k) -4.0_dp*u(i+2,j,k) + 3.0_dp*u(i+1,j,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i+3,j,k) - 2.0_dp*u(i+2,j,k) + u(i+1,j,k))**(2.0_dp) 
 
-                            
-        alpha0 = d0/(eps + beta0)**(2.0_dp)
-        alpha1 = d1/(eps + beta1)**(2.0_dp)
-        alpha2 = d2/(eps + beta2)**(2.0_dp)
+                                        
+                    alpha0 = d0/(eps + beta0)**(2.0_dp)
+                    alpha1 = d1/(eps + beta1)**(2.0_dp)
+                    alpha2 = d2/(eps + beta2)**(2.0_dp)
 
-        alphasum = alpha0 + alpha1 + alpha2
+                    alphasum = alpha0 + alpha1 + alpha2
 
-        w0 = alpha0/alphasum
-        w1 = alpha1/alphasum
-        w2 = alpha2/alphasum
+                    w0 = alpha0/alphasum
+                    w1 = alpha1/alphasum
+                    w2 = alpha2/alphasum
 
-        ! Calculate Reconstruction at interfaces
+                    ! Calculate Reconstruction at interfaces
 
-        u_plus_x = w0*u0 + w1*u1 + w2*u2
+                    u_plus_x(i,j,k) = w0*u0 + w1*u1 + w2*u2
+
+                end do
+            end do
+        end do
 
 
         !######## Reconstruction along y-direction ###########
 
+        do k = 1, Nvar
+            do j = 0,Ny
+                do i = 1,Nx
 
-        ! Reset arrays to zero
-        u0 = 0.0_dp
-        u1 = 0.0_dp
-        u2 = 0.0_dp
-        w0 = 0.0_dp
-        w1 = 0.0_dp
-        w2 = 0.0_dp
-        alpha0 = 0.0_dp
-        alpha1 = 0.0_dp
-        alpha2 = 0.0_dp
-        alphasum = 0.0_dp
-        beta0 = 0.0_dp
-        beta1 = 0.0_dp
-        beta2 = 0.0_dp
+                    ! Calculate Reconstruction Stencils
 
-        ! Calculate Reconstruction Stencils
+                    u0 = 1.0_dp/3.0_dp*u(i,j+1,k) + 5.0_dp/6.0_dp*u(i,j,k) - 1.0_dp/6.0_dp*u(i,j-1,k)
 
-        u0(:,0:Ny+1,:) = -1.0_dp/6.0_dp*u(:,-2:Ny-1,:) + 5.0_dp/6.0_dp*u(:,-1:Ny,:) + 1.0_dp/3.0_dp*u(:,0:Ny+1,:)
+                    u1 = -1.0_dp/6.0_dp*u(i,j+2,k) + 5.0_dp/6.0_dp*u(i,j+1,k) + 1.0_dp/3.0_dp*u(i,j,k)
 
-        u1(:,0:Ny+1,:) = 1.0_dp/3.0_dp*u(:,-1:Ny,:) + 5.0_dp/6.0_dp*u(:,0:Ny+1,:) - 1.0_dp/6.0_dp*u(:,1:Ny+2,:)
+                    u2 = 1.0_dp/3.0_dp*u(i,j+3,k) - 7.0_dp/6.0_dp*u(i,j+2,k) + 11.0_dp/6.0_dp*u(i,j+1,k)
 
-        u2(:,0:Ny+1,:) = 11.0_dp/6.0_dp*u(:,0:Ny+1,:) - 7.0_dp/6.0_dp*u(:,1:Ny+2,:) + 1.0_dp/3.0_dp*u(:,2:Ny+3,:)
+                    ! Calculate smoothness indicators and weights
 
-        ! Calculate smoothness indicators and weights
+                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i,j+1,k) -4.0_dp*u(i,j,k) + u(i,j-1,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i,j+1,k) - 2.0_dp*u(i,j,k) + u(i,j-1,k))**(2.0_dp) 
 
-        beta0(:,0:Ny+1,:) = 1.0_dp/4.0_dp*(3.0_dp*u(:,0:Ny+1,:) -4.0_dp*u(:,-1:Ny,:) + u(:,-2:Ny-1,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(:,0:Ny+1,:) - 2.0_dp*u(:,-1:Ny,:) + u(:,-2:Ny-1,:))**(2.0_dp) 
-
-        beta1(:,0:Ny+1,:) = 1.0_dp/4.0_dp*(-u(:,1:Ny+2,:) + u(:,-1:Ny,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(:,-1:Ny,:) - 2.0_dp*u(:,0:Ny+1,:) + u(:,1:Ny+2,:))**(2.0_dp) 
+                    beta1 = 1.0_dp/4.0_dp*(u(i,j,k) - u(i,j+2,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i,j+2,k) - 2.0_dp*u(i,j+1,k) + u(i,j,k))**(2.0_dp) 
 
 
-        beta2(:,0:Ny+1,:) = 1.0_dp/4.0_dp*(u(:,2:Ny+3,:) -4.0_dp*u(:,1:Ny+2,:) + 3.0_dp*u(:,0:Ny+1,:))**(2.0_dp) &
-                            + 13.0_dp/12.0_dp*(u(:,2:Ny+3,:) - 2.0_dp*u(:,1:Ny+2,:) + u(:,0:Ny+1,:))**(2.0_dp) 
+                    beta2 = 1.0_dp/4.0_dp*(u(i,j+2,k) -4.0_dp*u(i,j+2,k) + 3.0_dp*u(i,j+1,k))**(2.0_dp) &
+                                        + 13.0_dp/12.0_dp*(u(i,j+3,k) - 2.0_dp*u(i,j+2,k) + u(i,j+1,k))**(2.0_dp) 
 
-                            
-        alpha0 = d0/(eps + beta0)**(2.0_dp)
-        alpha1 = d1/(eps + beta1)**(2.0_dp)
-        alpha2 = d2/(eps + beta2)**(2.0_dp)
+                                        
+                    alpha0 = d0/(eps + beta0)**(2.0_dp)
+                    alpha1 = d1/(eps + beta1)**(2.0_dp)
+                    alpha2 = d2/(eps + beta2)**(2.0_dp)
 
-        alphasum = alpha0 + alpha1 + alpha2
+                    alphasum = alpha0 + alpha1 + alpha2
 
-        w0 = alpha0/alphasum
-        w1 = alpha1/alphasum
-        w2 = alpha2/alphasum
+                    w0 = alpha0/alphasum
+                    w1 = alpha1/alphasum
+                    w2 = alpha2/alphasum
 
-        ! Calculate Reconstruction at interfaces
+                    ! Calculate Reconstruction at interfaces
 
-        u_plus_y = w0*u0 + w1*u1 + w2*u2
+                    u_plus_y(i,j,k) = w0*u0 + w1*u1 + w2*u2
+
+                end do
+            end do
+        end do
 
     end subroutine WENO5_right
 

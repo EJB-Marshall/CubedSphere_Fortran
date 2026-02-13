@@ -1,7 +1,7 @@
 &Grid_Params
-Nx = 512
-Ny = 512
-Ngz = 2
+Nx = 200
+Ny = 200
+Ngz = 3
 /
 
 &Sim_Params

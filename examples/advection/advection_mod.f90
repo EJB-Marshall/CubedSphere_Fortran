@@ -160,9 +160,9 @@ module advection_mod
         !#---------------------------------------
         ! q(:,:,1) = u(:,:,1)/sqrt(det_g)
 
-        call linear_reconstruct(Nvar,cgrid,u,u_plus_x,u_minus_x,u_plus_y,u_minus_y)
+        ! call linear_reconstruct(Nvar,cgrid,u,u_plus_x,u_minus_x,u_plus_y,u_minus_y)
 
-        ! call WENO5_reconstruct(Nvar,cgrid,u,u_plus_x,u_minus_x,u_plus_y,u_minus_y)
+        call WENO5_reconstruct(Nvar,cgrid,u,u_plus_x,u_minus_x,u_plus_y,u_minus_y)
         
 
 

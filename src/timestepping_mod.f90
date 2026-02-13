@@ -28,18 +28,18 @@ module timestepping_mod
         integer :: p 
 
         ! Initialise substep arrays
-        k1(:,:,:,:) = 0.0_dp
-        k2(:,:,:,:) = 0.0_dp
-        k3(:,:,:,:) = 0.0_dp
-        k4(:,:,:,:) = 0.0_dp
+        ! k1(:,:,:,:) = 0.0_dp
+        ! k2(:,:,:,:) = 0.0_dp
+        ! k3(:,:,:,:) = 0.0_dp
+        ! k4(:,:,:,:) = 0.0_dp
 
-        y0(:,:,:,:) = 0.0_dp
-        y1(:,:,:,:) = 0.0_dp
-        y2(:,:,:,:) = 0.0_dp
-        y3(:,:,:,:) = 0.0_dp
+        ! y0(:,:,:,:) = 0.0_dp
+        ! y1(:,:,:,:) = 0.0_dp
+        ! y2(:,:,:,:) = 0.0_dp
+        ! y3(:,:,:,:) = 0.0_dp
 
         t0 = patches(1)%tl_current%t
-        !$omp parallel do default(shared) private(p)
+        !$omp parallel do default(shared) private(p) schedule(static,1)
         do p = 1,6
             y0(p,:,:,:) = patches(p)%tl_current%soln
             
@@ -54,7 +54,7 @@ module timestepping_mod
 
 
         ! Step 1
-        !$omp parallel do default(shared) private(p)
+        !$omp parallel do default(shared) private(p) schedule(static,1)
         do p = 1,6
             call patches(p)%system%compute_rhs(t0,y0(p,:,:,:),patches(p)%cgrid,p,k1(p,:,:,:))
             y1(p,:,:,:) = y0(p,:,:,:) + 0.5_dp*dt*k1(p,:,:,:)
@@ -68,7 +68,7 @@ module timestepping_mod
         end if
         
         ! Step 2
-        !$omp parallel do default(shared) private(p)
+        !$omp parallel do default(shared) private(p) schedule(static,1)
         do p = 1,6
             call patches(p)%system%compute_rhs(t0+0.5_dp*dt,y1(p,:,:,:),patches(p)%cgrid,p,k2(p,:,:,:))
             y2(p,:,:,:) = y0(p,:,:,:) + 0.5_dp*dt*k2(p,:,:,:)
@@ -82,7 +82,7 @@ module timestepping_mod
         end if
 
         ! Step 3
-        !$omp parallel do default(shared) private(p)
+        !$omp parallel do default(shared) private(p) schedule(static,1)
          do p = 1,6
             call patches(p)%system%compute_rhs(t0+0.5_dp*dt,y2(p,:,:,:),patches(p)%cgrid,p,k3(p,:,:,:))
             y3(p,:,:,:) = y0(p,:,:,:) + dt*k3(p,:,:,:)
@@ -96,7 +96,7 @@ module timestepping_mod
         end if
 
         ! Step 4
-        !$omp parallel do default(shared) private(p)
+        !$omp parallel do default(shared) private(p) schedule(static,1)
          do p = 1,6
             call patches(p)%system%compute_rhs(t0+dt,y3(p,:,:,:),patches(p)%cgrid,p,k4(p,:,:,:))
             y0(p,:,:,:) = y0(p,:,:,:) + dt*((1.0_dp/6.0_dp)*k1(p,:,:,:) + (1.0_dp/3.0_dp)*k2(p,:,:,:) &

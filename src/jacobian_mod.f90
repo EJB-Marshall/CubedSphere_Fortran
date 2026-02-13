@@ -231,6 +231,7 @@ module jacobian_mod
         integer :: patch_bdy_N(6), patch_bdy_E(6), patch_bdy_S(6), patch_bdy_W(6)
 
 
+        print *, "Computing jacobians for boundary transformations..."
 
         ! Fill in boundary arrays
 
@@ -239,7 +240,7 @@ module jacobian_mod
         patch_bdy_N(2) = 5
         patch_bdy_N(3) = 5
         patch_bdy_N(4) = 5
-        patch_bdy_N(5) = 4
+        patch_bdy_N(5) = 3
         patch_bdy_N(6) = 1
 
 
@@ -333,8 +334,8 @@ module jacobian_mod
 
         ! Top Boundary
         do p_num = 1,6
-            do i = 1,Ngz
-                do j = 1, Ny
+            do j = 1,Ngz
+                do i = 1, Nx
 
                     xp = patches(p_num)%cgrid%coordinates_phi(i,Ny+j)
                     yp = patches(p_num)%cgrid%coordinates_theta(i,Ny+j)
@@ -361,8 +362,8 @@ module jacobian_mod
 
         ! Bottom Boundary
         do p_num = 1,6
-            do i = 1,Ngz
-                do j = 1, Ny
+            do j = 1,Ngz
+                do i = 1, Nx
 
                     xp = patches(p_num)%cgrid%coordinates_phi(i,1-j)
                     yp = patches(p_num)%cgrid%coordinates_theta(i,1-j)
@@ -386,6 +387,9 @@ module jacobian_mod
             end do
         end do
 
+
+        print *, "Patch jacobians computed successfully!"
+        print *, " "
     
 
     end subroutine compute_patch_jacobians

@@ -91,7 +91,7 @@ fig, ax = plt.subplots()
 i = 100
 # Create contour levels
 # levels = np.linspace(vmin, vmax, 100)
-levels = np.linspace(0.0, 0.9, 11)
+levels = np.linspace(-0.9, 0.9, 22)
 
 
 vmin = min(soln_1[i,0,:,:].min(), soln_2[i,0,:,:].min(), soln_3[i,0,:,:].min(),

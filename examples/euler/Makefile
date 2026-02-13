@@ -1,11 +1,10 @@
 FC = gfortran
-FFLAGS = -Wall -Wextra -O3 
-MAKEFILE_DIR = $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+FFLAGS = -Wall -Wextra -O3 -fbounds-check -fopenmp 
 SRC_DIR = ../../src
 LIB_DIR = ../../src
 LIB_NAME = libCS_modules.a
-LDFLAGS = -L/opt/homebrew/lib \
-		-lhdf5_fortran -lhdf5_f90cstub -lhdf5
+LDFLAGS = -fopenmp -L/opt/homebrew/lib \
+		-lhdf5_fortran -lhdf5_f90cstub -lhdf5 
 
 # Include path for modules
 INCLUDE_FLAGS = -I$(SRC_DIR)
@@ -17,10 +16,9 @@ LIB_FLAGS = -L$(LIB_DIR) -lCS_modules
 #-------------------------
 # Local SRC and Objects 
 #-------------------------
-SRC = streamfunc_mod.f90 \
-advection_initial_data_mod.f90 \
-advection_mod.f90 \
-evolve_advection.f90 \
+SRC = euler_initial_data_mod.f90 \
+euler_mod.f90 \
+evolve_euler.f90 \
 
 # Object files
 OBJ = $(SRC:.f90=.o)
@@ -61,9 +59,8 @@ clean:
 #-------------------------
 # Dependencies 
 #-------------------------
-streamfunc_mod.o: $(LIB_DIR)/$(LIB_NAME)
-advection_initial_data_mod.o: $(LIB_DIR)/$(LIB_NAME)
-advection_mod.o: streamfunc_mod.o $(LIB_DIR)/$(LIB_NAME)
-evolve_advection.o: advection_mod.o advection_initial_data_mod.o $(LIB_DIR)/$(LIB_NAME)
+euler_initial_data_mod.o: $(LIB_DIR)/$(LIB_NAME)
+euler_mod.o: $(LIB_DIR)/$(LIB_NAME)
+evolve_euler.o: euler_mod.o euler_initial_data_mod.o $(LIB_DIR)/$(LIB_NAME)
 
 
