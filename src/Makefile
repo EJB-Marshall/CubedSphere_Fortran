@@ -22,7 +22,6 @@ diff_op_mod.f90 \
 timelevel_mod.f90 \
 pde_system_mod.f90 \
 patch_mod.f90 \
-transform_vector_mod.f90 \
 coordinate_conversions_mod.f90 \
 boundary_data_mod.f90 \
 interp_boundary_mod.f90 \
@@ -63,7 +62,6 @@ diff_op_mod.o: real_type_mod.o grid_mod.o
 timelevel_mod.o: real_type_mod.o
 pde_system_mod.o: real_type_mod.o grid_mod.o
 patch_mod.o: real_type_mod.o grid_mod.o timelevel_mod.o pde_system_mod.o 
-transform_vector_mod.o: real_type_mod.o grid_mod.o patch_mod.o read_parameters_mod.o 
 coordinate_conversions_mod.o: real_type_mod.o grid_mod.o patch_mod.o 
 boundary_data_mod.o: real_type_mod.o grid_mod.o patch_mod.o read_parameters_mod.o 
 interp_boundary_mod.o: real_type_mod.o patch_mod.o grid_mod.o read_parameters_mod.o coordinate_conversions_mod.o 
