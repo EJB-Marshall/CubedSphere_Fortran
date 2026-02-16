@@ -28,8 +28,7 @@ There is also a bare bones python script plot_patch.py to plot the results.
 
 ## To do:
 
-* Implement Jacobian transformations for boundary data of vector/tensor quantities
-* Implement high-order reconstruction routines (e.g. WENO)
+* Verify implementation of Jacobian transformations
 * Implement MPI domain decompositions
 * Further speed optimisations...
 * Mesh refinement?
