@@ -204,19 +204,14 @@ module jacobian_mod
         ! Numerically compute inverse from computational to spherical if necessary:
         if (dir == 1) then
 
-            ! det_tmp = Jac(1,1)*Jac(2,2) - Jac(1,2)*Jac(2,1)
+            det_tmp = Jac(1,1)*Jac(2,2) - Jac(1,2)*Jac(2,1)
 
-            ! Jac_inv(1,1) = 1.0_dp/(det_tmp)*Jac(2,2)
-            ! Jac_inv(1,2) = -1.0_dp/(det_tmp)*Jac(1,2)
-            ! Jac_inv(2,1) = -1.0_dp/(det_tmp)*Jac(2,1)
-            ! Jac_inv(2,2) = 1.0_dp/(det_tmp)*Jac(1,1)
+            Jac_inv(1,1) = 1.0_dp/(det_tmp)*Jac(2,2)
+            Jac_inv(1,2) = -1.0_dp/(det_tmp)*Jac(1,2)
+            Jac_inv(2,1) = -1.0_dp/(det_tmp)*Jac(2,1)
+            Jac_inv(2,2) = 1.0_dp/(det_tmp)*Jac(1,1)
 
-            ! Jac = Jac_inv
-
-            Jac(1,1) = 1.0_dp
-            Jac(1,2) = 0.0_dp
-            Jac(2,1) = 0.0_dp
-            Jac(2,2) = 1.0_dp
+            Jac = Jac_inv
 
         end if
 

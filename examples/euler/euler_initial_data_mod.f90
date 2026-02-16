@@ -40,7 +40,7 @@ module euler_initial_data_mod
         zcart0 = cos(theta0)
 
         ! Height and width parameters
-        h = 2.0_dp
+        h = 5.0_dp
         b = 20.0_dp
 
         ! Sound speed parameter

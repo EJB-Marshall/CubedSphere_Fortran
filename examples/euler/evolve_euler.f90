@@ -18,9 +18,9 @@ type(euler) :: euler_sys
 type(simulation) :: euler_simulation
 integer :: beginning, end
 real(dp) :: rate
-real(dp) :: xp, yp, xc, yc, X, Y, delta, C, D
-real(dp) :: Jac_C2S(2,2)
-real(dp) :: Jac_S2C(2,2), Jac_prod(2,2)
+! real(dp) :: xp, yp, xc, yc, X, Y, delta, C, D
+! real(dp) :: Jac_C2S(2,2)
+! real(dp) :: Jac_S2C(2,2), Jac_prod(2,2)
 
 !Timing code
 call system_clock(beginning, rate)
@@ -44,8 +44,8 @@ call initialise_euler_data(patches)
 
 
 ! Test Jacobian Matrix
-xp = patches(1)%cgrid%coordinates_theta(Nx+1,1)
-yp = patches(1)%cgrid%coordinates_phi(Nx+1,1)
+! xp = patches(1)%cgrid%coordinates_theta(Nx+1,1)
+! yp = patches(1)%cgrid%coordinates_phi(Nx+1,1)
 
 ! call convert_sphere_to_comp(2,xp,yp,xc,yc)
 ! X = tan(xc)

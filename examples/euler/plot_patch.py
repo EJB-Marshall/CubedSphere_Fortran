@@ -64,9 +64,9 @@ for i in range(1001):
 
 
     # Create contour levels
-    levels = np.linspace(vmin, vmax, 100)
+    levels = np.linspace(vmin, vmax, 40)
     # levels = np.linspace(-1, 1, 20)
-    # levels = np.linspace(0.0, 2.0, 50)
+    # levels = np.linspace(0.0, 2.5, 40)
 
     cf = ax.contourf(x_coords.T,y_coords.T,soln_1[i,var,:,:].T, levels=levels)
     ax.contourf(x_coords.T+2*x_coords.T[-1,-1]+dx,y_coords.T,soln_2[i,var,:,:].T, levels=levels)
@@ -83,6 +83,11 @@ for i in range(1001):
     # ax.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1]-dy,soln_6[i,var,:,:].T/sqrt_g, levels=levels)
 
     # print(vmax)
+    # print(f"t={t[i]:.3f}, vmin={vmin:.6f}, vmax={vmax:.6f}")
+    # for k in range(6):
+    #     patch_min = eval(f'soln_{k+1}[i,var,:,:]').min()
+    #     if patch_min == vmin:
+    #         print(f"vmin occurs on patch {k+1}")
     # Add colorbar only on first iteration
     if j == 0:
         cbar = fig.colorbar(cf, ax=ax)
