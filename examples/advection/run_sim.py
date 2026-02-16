@@ -35,7 +35,7 @@ if args.f is None:
 nml_1 = "&Grid_Params"
 Nx = args.N
 Ny = args.N
-Ngz = 2
+Ngz = 3
 
 
 nml_2 = "&Sim_Params"

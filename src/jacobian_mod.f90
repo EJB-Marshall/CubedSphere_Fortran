@@ -157,32 +157,45 @@ module jacobian_mod
 
         X = tan(xc)
         Y = tan(yc)
-        delta = 1 + X**(2.0_dp) + Y**(2.0_dp)
-        C = sqrt(1 + X**(2.0_dp))
-        D = sqrt(1 + Y**(2.0_dp))
+        delta = 1.0_dp + X**(2.0_dp) + Y**(2.0_dp)
+        C = sqrt(1.0_dp + X**(2.0_dp))
+        D = sqrt(1.0_dp + Y**(2.0_dp))
 
         ! Compute Jacobian from spherical to computational:
+        if ((p_num == 5 .or. p_num == 6) .and. (abs(xc).lt.1e-12_dp .and. abs(yc).lt.1e-12_dp)) then
 
-        if (1 <= p_num .and. p_num <= 4) then
+            ! Jac(1,1) = 1.0_dp
+            ! Jac(1,2) = 0.0_dp
+            ! Jac(2,1) = 0.0_dp
+            ! Jac(2,2) = 1.0_dp
+
+            Jac(1,1) = 0.0_dp
+            Jac(1,2) = 1.0_dp
+            Jac(2,1) = 1.0_dp
+            Jac(2,2) = 0.0_dp
+
+            
+
+        elseif (1 <= p_num .and. p_num <= 4) then
 
             Jac(1,1) = 0.0_dp
             Jac(1,2) = 1.0_dp
             Jac(2,1) = -delta/(C*D**(2.0_dp))
             Jac(2,2) = X*Y/(D**(2.0_dp))
 
+
         elseif (p_num == 5) then
 
-            Jac(1,1) = X*delta/(C**(2.0_dp)*sqrt(1-delta))
+            Jac(1,1) = X*delta/(C**(2.0_dp)*sqrt(delta-1.0_dp))
             Jac(1,2) = -Y/(C**(2.0_dp))
-            Jac(2,1) = Y*delta/(D**(2.0_dp)*sqrt(1-delta))
+            Jac(2,1) = Y*delta/(D**(2.0_dp)*sqrt(delta-1.0_dp))
             Jac(2,2) = X/(D**(2.0_dp))
             
-
         elseif (p_num == 6) then
 
-            Jac(1,1) = -X*delta/(C**(2.0_dp)*sqrt(1-delta))
+            Jac(1,1) = -X*delta/(C**(2.0_dp)*sqrt(delta-1.0_dp))
             Jac(1,2) = Y/(C**(2.0_dp))
-            Jac(2,1) = -Y*delta/(D**(2.0_dp)*sqrt(1-delta))
+            Jac(2,1) = -Y*delta/(D**(2.0_dp)*sqrt(delta-1.0_dp))
             Jac(2,2) = -X/(D**(2.0_dp))
 
         end if
@@ -191,14 +204,20 @@ module jacobian_mod
         ! Numerically compute inverse from computational to spherical if necessary:
         if (dir == 1) then
 
-            det_tmp = Jac(1,1)*Jac(2,2) - Jac(1,2)*Jac(2,1)
+            ! det_tmp = Jac(1,1)*Jac(2,2) - Jac(1,2)*Jac(2,1)
 
-            Jac_inv(1,1) = 1/(det_tmp)*Jac(2,2)
-            Jac_inv(1,2) = -1/(det_tmp)*Jac(1,2)
-            Jac_inv(2,1) = -1/(det_tmp)*Jac(2,1)
-            Jac_inv(2,2) = 1/(det_tmp)*Jac(1,1)
+            ! Jac_inv(1,1) = 1.0_dp/(det_tmp)*Jac(2,2)
+            ! Jac_inv(1,2) = -1.0_dp/(det_tmp)*Jac(1,2)
+            ! Jac_inv(2,1) = -1.0_dp/(det_tmp)*Jac(2,1)
+            ! Jac_inv(2,2) = 1.0_dp/(det_tmp)*Jac(1,1)
 
-            Jac = Jac_inv
+            ! Jac = Jac_inv
+
+            Jac(1,1) = 1.0_dp
+            Jac(1,2) = 0.0_dp
+            Jac(2,1) = 0.0_dp
+            Jac(2,2) = 1.0_dp
+
         end if
 
 
@@ -281,20 +300,20 @@ module jacobian_mod
             do i = 1,Ngz
                 do j = 1, Ny
 
-                    xp = patches(p_num)%cgrid%coordinates_phi(Nx+i,j)
-                    yp = patches(p_num)%cgrid%coordinates_theta(Nx+i,j)
+                    xp = patches(p_num)%cgrid%coordinates_theta(Nx+i,j)
+                    yp = patches(p_num)%cgrid%coordinates_phi(Nx+i,j)
 
-                    ! Compute Jacobian J_{D} for comp to spherical coords on donor patch
-                    call compute_jacobian(patch_bdy_E(p_num),1,xp,yp,Jac)
+                    ! Compute Jacobian (J_{D})^{-1} for comp to spherical coords on donor patch
+                    call compute_jacobian(patch_bdy_E(p_num),1,xp,yp,Jac_inv)
 
-                    ! Compute Jacobian (J_{R})^{-1} for spherical to comp coords on recipient patch
-                    call compute_jacobian(p_num,0,xp,yp,Jac_inv)
+                    ! Compute Jacobian (J_{R})for spherical to comp coords on recipient patch
+                    call compute_jacobian(p_num,0,xp,yp,Jac)
 
 
-                    ! Compute the product (J_{R})^{-1}(J_{D}) 
+                    ! Compute the product (J_{R})(J_{D})^{-1}
                     ! This can be used to map vectors on donor patch to recipient patch
 
-                    Jac_prod = matmul(Jac_inv,Jac)
+                    Jac_prod = matmul(Jac,Jac_inv)
 
                     patches(p_num)%Jacobian_E(i,j,:,:) = Jac_prod
 
@@ -309,20 +328,20 @@ module jacobian_mod
             do i = 1,Ngz
                 do j = 1, Ny
 
-                    xp = patches(p_num)%cgrid%coordinates_phi(1-i,j)
-                    yp = patches(p_num)%cgrid%coordinates_theta(1-i,j)
+                    xp = patches(p_num)%cgrid%coordinates_theta(1-i,j)
+                    yp = patches(p_num)%cgrid%coordinates_phi(1-i,j)
 
-                    ! Compute Jacobian J_{D} for comp to spherical coords on donor patch
-                    call compute_jacobian(patch_bdy_W(p_num),1,xp,yp,Jac)
+                    ! Compute Jacobian (J_{D})^{-1} for comp to spherical coords on donor patch
+                    call compute_jacobian(patch_bdy_W(p_num),1,xp,yp,Jac_inv)
 
-                    ! Compute Jacobian (J_{R})^{-1} for spherical to comp coords on recipient patch
-                    call compute_jacobian(p_num,0,xp,yp,Jac_inv)
+                    ! Compute Jacobian (J_{R}) for spherical to comp coords on recipient patch
+                    call compute_jacobian(p_num,0,xp,yp,Jac)
 
 
-                    ! Compute the product (J_{R})^{-1}(J_{D}) 
+                    ! Compute the product (J_{R})(J_{D})^{-1}
                     ! This can be used to map vectors on donor patch to recipient patch
 
-                    Jac_prod = matmul(Jac_inv,Jac)
+                    Jac_prod = matmul(Jac,Jac_inv)
 
                     patches(p_num)%Jacobian_W(i,j,:,:) = Jac_prod
 
@@ -337,20 +356,20 @@ module jacobian_mod
             do j = 1,Ngz
                 do i = 1, Nx
 
-                    xp = patches(p_num)%cgrid%coordinates_phi(i,Ny+j)
-                    yp = patches(p_num)%cgrid%coordinates_theta(i,Ny+j)
+                    xp = patches(p_num)%cgrid%coordinates_theta(i,Ny+j)
+                    yp = patches(p_num)%cgrid%coordinates_phi(i,Ny+j)
 
-                    ! Compute Jacobian J_{D} for comp to spherical coords on donor patch
-                    call compute_jacobian(patch_bdy_N(p_num),1,xp,yp,Jac)
+                    ! Compute Jacobian (J_{D})^{-1} for comp to spherical coords on donor patch
+                    call compute_jacobian(patch_bdy_N(p_num),1,xp,yp,Jac_inv)
 
-                    ! Compute Jacobian (J_{R})^{-1} for spherical to comp coords on recipient patch
-                    call compute_jacobian(p_num,0,xp,yp,Jac_inv)
+                    ! Compute Jacobian (J_{R}) for spherical to comp coords on recipient patch
+                    call compute_jacobian(p_num,0,xp,yp,Jac)
 
 
-                    ! Compute the product (J_{R})^{-1}(J_{D}) 
+                    ! Compute the product (J_{R})(J_{D})^{-1}
                     ! This can be used to map vectors on donor patch to recipient patch
 
-                    Jac_prod = matmul(Jac_inv,Jac)
+                    Jac_prod = matmul(Jac,Jac_inv)
 
                     patches(p_num)%Jacobian_N(i,j,:,:) = Jac_prod
 
@@ -365,20 +384,20 @@ module jacobian_mod
             do j = 1,Ngz
                 do i = 1, Nx
 
-                    xp = patches(p_num)%cgrid%coordinates_phi(i,1-j)
-                    yp = patches(p_num)%cgrid%coordinates_theta(i,1-j)
+                    xp = patches(p_num)%cgrid%coordinates_theta(i,1-j)
+                    yp = patches(p_num)%cgrid%coordinates_phi(i,1-j)
 
-                    ! Compute Jacobian J_{D} for comp to spherical coords on donor patch
-                    call compute_jacobian(patch_bdy_S(p_num),1,xp,yp,Jac)
+                    ! Compute Jacobian (J_{D})^{-1} for comp to spherical coords on donor patch
+                    call compute_jacobian(patch_bdy_S(p_num),1,xp,yp,Jac_inv)
 
-                    ! Compute Jacobian (J_{R})^{-1} for spherical to comp coords on recipient patch
-                    call compute_jacobian(p_num,0,xp,yp,Jac_inv)
+                    ! Compute Jacobian (J_{R}) for spherical to comp coords on recipient patch
+                    call compute_jacobian(p_num,0,xp,yp,Jac)
 
 
-                    ! Compute the product (J_{R})^{-1}(J_{D}) 
+                    ! Compute the product (J_{R})(J_{D})^{-1}
                     ! This can be used to map vectors on donor patch to recipient patch
 
-                    Jac_prod = matmul(Jac_inv,Jac)
+                    Jac_prod = matmul(Jac,Jac_inv)
 
                     patches(p_num)%Jacobian_S(i,j,:,:) = Jac_prod
 

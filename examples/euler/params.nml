@@ -1,11 +1,11 @@
 &Grid_Params
-Nx = 200
-Ny = 200
+Nx = 50
+Ny = 50
 Ngz = 2
 /
 
 &Sim_Params
 t0 = 0.0
-tend = 1.0
+tend = 5.0
 filename = 'output.hdf5'
 /

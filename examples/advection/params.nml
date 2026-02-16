@@ -1,6 +1,6 @@
 &Grid_Params
-Nx = 200
-Ny = 200
+Nx = 150
+Ny = 150
 Ngz = 3
 /
 

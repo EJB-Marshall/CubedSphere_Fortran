@@ -15,7 +15,7 @@ module streamfunc_mod
         !# Streamfunction from Rossmanith 2006
         !#---------------------------------------------
 
-        alpha = 3.0_dp*pi/4.0_dp !Angle of rotation w.r.t equatorial plane
+        alpha = 2.0_dp*pi/4.0_dp !Angle of rotation w.r.t equatorial plane
 
         call convert_comp_to_sphere(grid_num,xc,yc,xp,yp)
 
