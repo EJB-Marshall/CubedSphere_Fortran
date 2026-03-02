@@ -3,7 +3,7 @@ module euler_mod
     use pde_system_mod
     use grid_mod
     use diff_op_mod
-    use read_parameters_mod, only: Nx, Ny, Ngz
+    use read_parameters_mod, only: Nx, Ny, Ngz, aux1, aux2
     implicit none
     real(dp), parameter :: pi = acos(-1.0_dp)
 
@@ -44,8 +44,8 @@ module euler_mod
         this%Nvec_start(1) = 2
         this%CS_x = 1.0_dp
         this%CS_y = 1.0_dp
-        this%K = 0.2
-        this%sigma = 1.2
+        this%K = aux1
+        this%sigma = aux2
     
     end subroutine euler_init
 
@@ -186,6 +186,10 @@ module euler_mod
                 ! Define X,Y coordinate expressions
                 ! X = tan(cgrid%coordinates_x(i,j))
                 ! Y = tan(cgrid%coordinates_y(i,j))
+
+                ! Initialise X,Y
+                X = 0.0_dp
+                Y = 0.0_dp
 
                 ! Define X,Y coordinate expressions
                 if (loc == 0) then
@@ -725,7 +729,7 @@ module euler_mod
         real(dp), intent(out) :: dudt(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,this%Nvar)
 
         ! Auxiliary Variables
-        integer :: Nvar, Nx, Ny, Ngz, i, j
+        integer :: Nvar !, Nx, Ny, Ngz, i, j
         real(dp) :: dx, dy
         real(dp) :: det_h(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz)
         real(dp) :: hup_22(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz), &
@@ -802,9 +806,6 @@ module euler_mod
         call primitive_to_conserved(this,cgrid,2,prims_plus_y,cons_plus_y)
         call primitive_to_conserved(this,cgrid,2,prims_minus_y,cons_minus_y)
 
-        ! print *, maxval(abs(cons_minus_y(0:Nx,1:Ny,1) - cons_plus_y(0:Nx,1:Ny,1)) )
-        ! stop
-
 
         !#---------------------------------------
         !# Compute characteristic speeds
@@ -843,7 +844,9 @@ module euler_mod
         call compute_pressure_flux_F2(this,t,prims_plus_y,prims_minus_y,flux_pressure_F2)
 
 
-        ! dudt(1:Nx,1:Ny,1) = -1.0_dp/(dx)*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) - 1.0_dp/(dy)*(flux_F2(1:Nx,1:Ny,1)-flux_F2(1:Nx,0:Ny-1,1))
+        !#---------------------------------------
+        !# Compute time derivatives
+        !#---------------------------------------
 
         ! T^{00} Evolution
         dudt(1:Nx,1:Ny,1) = - 1.0_dp/(dx*sqrt(det_h(1:Nx,1:Ny)))*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) &

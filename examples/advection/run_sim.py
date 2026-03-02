@@ -43,6 +43,11 @@ t0 = 0.0
 tend = 1.0
 filename = args.f
 
+nml_3 = "&Aux_Params"
+aux1 = 0.0
+aux2 = 0.0
+aux3 = 0.0
+
 
 ### Create namelist file
 f = open("params.nml","w")
@@ -57,6 +62,10 @@ f.write(nml_2+"\n")
 f.write("t0 = " + str(t0) + "\n")
 f.write("tend = " + str(tend) + "\n")
 f.write("filename = '" + str(filename) + "'" + "\n")
+f.write(nml_3+"\n")
+f.write("aux1 = " + str(aux1) + "\n")
+f.write("aux2 = " + str(aux2) + "\n")
+f.write("aux3 = " + str(aux3) + "\n")
 f.write("/\n")
 f.close() # Need to close namelist file before running Fortran!
 

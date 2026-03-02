@@ -14,6 +14,7 @@ module simulation_mod
     real(dp) :: CFL, t0, tend
     type(patch) :: patches(6)
     character(len=128) :: filename
+    
 
     contains 
     
@@ -28,7 +29,7 @@ module simulation_mod
     subroutine evolve_system(this)
         implicit none
         class(simulation), intent(inout) :: this
-        integer :: i, p, Nx, Ny, Nvar 
+        integer :: p, Nx, Ny, Nvar 
         real(dp) :: dt, tsave, CS_max
 
         !# File and Storage Buffer Variables
@@ -36,11 +37,16 @@ module simulation_mod
         real(dp), allocatable :: solution_buffer(:,:,:,:,:)
         real(dp) :: time_buffer(buffer_size)
         integer :: buffer_index = 0
+        integer :: steps, step_count
+
 
         Nx = this%patches(1)%cgrid%Nx
         Ny = this%patches(1)%cgrid%Ny
         Nvar = this%patches(1)%system%Nvar
 
+        !-----------------------------
+        ! HDF Setup
+        !-----------------------------
 
         ! Allocate buffer and save initial data
         allocate(solution_buffer(6, Nx, Ny, Nvar, buffer_size))
@@ -48,32 +54,44 @@ module simulation_mod
         do p = 1,6
             solution_buffer(p,:,:,:, buffer_index) = this%patches(p)%tl_current%soln(1:Nx,1:Ny,:)
         end do 
-        tsave = 0.01_dp ! How frequently we save initial data
 
-        
+
+        ! Adjust how frequently we save data
+
+        tsave = 0.01_dp ! Save every tsave increments of coordinate time
+
+        ! step_count = 10 ! Save every step_count amount of time steps
 
 
         ! Initialise HDF5 File
         call initialise_hdf(trim(this%filename),this%patches,buffer_size)
 
+
+        !-----------------------------
+        ! Set initial timestep
+        !-----------------------------
+
         ! Set timestep - This needs to be updated to account for characteristic speeds etc.
         dt = this%CFL * this%patches(1)%cgrid%dx
 
-        i = 0
+
+        !-----------------------------
+        ! Main Evolution Loop
+        !-----------------------------
 
         do while (this%t0 < this%tend)
 
         CS_max = 0.0_dp
 
         do p = 1, 6
-            ! Access the speed stored in each patch's specific advection instance
+            ! Access the speed stored in each patch's specific system instance
             CS_max = max(CS_max, this%patches(p)%system%CS_x, this%patches(p)%system%CS_y)
         end do
 
             dt = min(this%CFL*this%patches(1)%cgrid%dx/CS_max,&
                     this%CFL*this%patches(1)%cgrid%dx)
 
-            i = i + 1
+            steps = steps + 1
 
             call rk4(this%patches,dt)
 
@@ -84,6 +102,31 @@ module simulation_mod
                 this%patches(p)%tl_current%t = this%patches(p)%tl_current%t + dt
                 this%patches(p)%t = this%patches(p)%t + dt
             end do
+
+
+
+            !# Save solution data every X timesteps
+            ! if (steps == step_count) then 
+            !     buffer_index = buffer_index + 1
+            !     do p = 1,6
+            !         solution_buffer(p,:,:,:, buffer_index) = this%patches(p)%tl_current%soln(1:Nx,1:Ny,:)
+            !     end do 
+
+            !     time_buffer(buffer_index) = this%t0
+            !     tsave = tsave + 0.01_dp
+            !     ! print *, "t is", this%t0
+            !     ! print *, "dt is", dt
+            !     ! print *, " "
+                
+            !     ! Save buffer array to file when full
+            !     if (buffer_index == buffer_size) then
+            !         call write_to_hdf(solution_buffer,time_buffer,buffer_index,Nx,Ny,Nvar)
+            !         buffer_index = 0
+            !     end if
+                    
+            !     steps = 0
+            ! end if
+
 
 
             
@@ -106,7 +149,6 @@ module simulation_mod
                     buffer_index = 0
                 end if
                 
-                ! steps = 0
             end if
 
 

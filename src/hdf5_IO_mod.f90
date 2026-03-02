@@ -1,6 +1,7 @@
 module hdf5_IO_mod
     use real_type_mod, only: dp
     use patch_mod
+    use read_parameters_mod, only: aux1, aux2, aux3
     use hdf5
     implicit none
 
@@ -27,8 +28,10 @@ module hdf5_IO_mod
         integer(hid_t) :: plist_soln, plist_time  ! Property list for chunking
         integer(hid_t) :: soln_dspace_id, coord_dspace_id, coord_dset_id, time_dspace
         integer(hid_t) :: comp_grid_dspace_id, comp_grid_dset_id
+        integer(hid_t) :: aux_dspace_id, aux_dset_id
         character(len=120) :: folder
         character(len=16) :: patch_name
+        real(dp) :: aux(3)
 
 
         nt_written = 0 ! Initialise variable
@@ -146,6 +149,29 @@ module hdf5_IO_mod
         
         ! Close grid dataspace
         call h5sclose_f(comp_grid_dspace_id, error)
+
+
+        !##################################################
+        !# Store Auxiliary Parameters
+        !##################################################
+        ! Create vector with auxiliary quantities
+        aux(1) = aux1
+        aux(2) = aux2
+        aux(3) = aux3
+
+        ! Create dataspace for aux vector
+        call h5screate_simple_f(1, (/ 3_8 /), aux_dspace_id, error)
+        
+        ! Create grid dataset (no chunking needed - it's fixed size)
+        call h5dcreate_f(file_id, "Aux", H5T_NATIVE_DOUBLE, aux_dspace_id, &
+                        aux_dset_id, error)
+        
+        ! Write grid coordinates
+        call h5dwrite_f(aux_dset_id, H5T_NATIVE_DOUBLE, aux, (/ 3_8 /), error)
+        
+        ! Close datasets
+        call h5dclose_f(aux_dset_id, error)
+        call h5sclose_f(aux_dspace_id, error)
 
     end subroutine initialise_hdf
 

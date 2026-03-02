@@ -43,8 +43,8 @@ module euler_initial_data_mod
         h = 5.0_dp
         b = 20.0_dp
 
-        ! Sound speed parameter
-        K = 0.2_dp
+        ! Sound speed parameter (specified from parameters namelist!)
+        K = aux1
 
         do p  = 1,6
             do j = 1-Ngz,Ny+Ngz
