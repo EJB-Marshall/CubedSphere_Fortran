@@ -3,17 +3,14 @@
 *.hdf5
 HDF_Files/
 
-# Compiled executables and object files
+# Objects, Modules, Library, and executables
 *.o
 *.mod
 *.a
-*.so
 main
-a.out
 
 # Fortran compiler temporaries
 *.f90~
 
-
-# macOS clutter
+# Mac metadat
 .DS_Store
