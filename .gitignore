@@ -15,5 +15,5 @@ main
 # VS-code settings
 .vscode/
 
-# Mac metadat
+# Mac metadata
 .DS_Store
