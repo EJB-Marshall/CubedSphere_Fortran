@@ -12,5 +12,8 @@ main
 # Fortran compiler temporaries
 *.f90~
 
+# VS-code settings
+.vscode/
+
 # Mac metadat
 .DS_Store
