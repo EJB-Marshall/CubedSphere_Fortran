@@ -1,7 +1,7 @@
 module simulation_mod
     use real_type_mod, only: dp
     use patch_mod
-    use timestepping_mod, only: rk4, rk3
+    use timestepping_mod, only: rk4, rk3, initialise_rk_arrays
     use hdf5_IO_mod
     implicit none
 
@@ -79,21 +79,41 @@ module simulation_mod
         ! Main Evolution Loop
         !-----------------------------
 
+        ! Initialise Runge-Kutta arrays
+
+        call initialise_rk_arrays(this%patches)
+
         do while (this%t0 < this%tend)
 
-        CS_max = 0.0_dp
 
-        do p = 1, 6
-            ! Access the speed stored in each patch's specific system instance
-            CS_max = max(CS_max, this%patches(p)%system%CS_x, this%patches(p)%system%CS_y)
-        end do
+            ! Adjust timestep by size of characteristic speeds
+            CS_max = 0.0_dp
+
+            do p = 1, 6
+                ! Access the speed stored in each patch's specific system instance
+                CS_max = max(CS_max, this%patches(p)%system%CS_x, this%patches(p)%system%CS_y)
+            end do
 
             dt = min(this%CFL*this%patches(1)%cgrid%dx/CS_max,&
                     this%CFL*this%patches(1)%cgrid%dx)
 
+
+            ! Force code to finish at correct time
+            if (this%t0 + dt > this%tend) then
+                dt = this%tend - this%t0
+            end if
+
+            ! Force code to save every tsave interval
+            if (this%t0 + dt > tsave) then
+                dt = tsave - this%t0
+            end if
+
             steps = steps + 1
 
-            call rk4(this%patches,dt)
+
+            ! Update solution using Runge Kutta routine
+            call rk3(this%patches,dt)
+
 
             ! Update time after a single timestep
             ! This needs to be cleaned up! Don't need to store time in simulation and patches (why is each patch storing time twice?)
@@ -102,7 +122,6 @@ module simulation_mod
                 this%patches(p)%tl_current%t = this%patches(p)%tl_current%t + dt
                 this%patches(p)%t = this%patches(p)%t + dt
             end do
-
 
 
             !# Save solution data every X timesteps
@@ -126,8 +145,6 @@ module simulation_mod
                     
             !     steps = 0
             ! end if
-
-
 
             
             !# Future Saving

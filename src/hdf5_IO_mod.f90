@@ -10,6 +10,11 @@ module hdf5_IO_mod
     integer :: error
     integer :: nt_written = 0 ! Number of timesteps saved to file
 
+
+    ! Note: error *should* return a *negative* value when a call is unsuccessful
+    ! This code should be updated to clarify what all the HDF routines do, add error checks etc.
+    ! For further details on the HDF library/functions see: https://davis.lbl.gov/Manuals/HDF5-1.6.5/RM_H5S.html
+
     contains 
 
     !####################################################
@@ -29,8 +34,8 @@ module hdf5_IO_mod
         integer(hid_t) :: soln_dspace_id, coord_dspace_id, coord_dset_id, time_dspace
         integer(hid_t) :: comp_grid_dspace_id, comp_grid_dset_id
         integer(hid_t) :: aux_dspace_id, aux_dset_id
-        character(len=120) :: folder
-        character(len=16) :: patch_name
+        character(len=256) :: folder
+        character(len=64) :: patch_name
         real(dp) :: aux(3)
 
 
@@ -66,7 +71,7 @@ module hdf5_IO_mod
         ! Create property list for chunking (required for unlimited dimensions)
         call h5pcreate_f(H5P_DATASET_CREATE_F, plist_soln, error)
         call h5pset_chunk_f(plist_soln, 4, chunk_dims_soln, error)
-        call h5pset_deflate_f(plist_soln, 6, error) ! Gzip compression
+        call h5pset_deflate_f(plist_soln, 5, error) ! Gzip compression (0 = no compression, 9 = most compression)
 
 
         ! Create patch groups

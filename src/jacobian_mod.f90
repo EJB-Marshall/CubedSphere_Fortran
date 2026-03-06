@@ -164,15 +164,23 @@ module jacobian_mod
         ! Compute Jacobian from spherical to computational:
         if ((p_num == 5 .or. p_num == 6) .and. (abs(xc).lt.1e-12_dp .and. abs(yc).lt.1e-12_dp)) then
 
+            ! This statement handles the polar singularity
+            ! It should *never* be used when exchanging boundary data (i.e. away from poles)
+            ! however it may be necessary if later transforming vector data
+            ! near the poles...
+
+            ! Pretty sure it should be this one but this needs to be re-checked...
+            Jac(1,1) = 0.0_dp
+            Jac(1,2) = 1.0_dp
+            Jac(2,1) = 1.0_dp
+            Jac(2,2) = 0.0_dp
+
             ! Jac(1,1) = 1.0_dp
             ! Jac(1,2) = 0.0_dp
             ! Jac(2,1) = 0.0_dp
             ! Jac(2,2) = 1.0_dp
 
-            Jac(1,1) = 0.0_dp
-            Jac(1,2) = 1.0_dp
-            Jac(2,1) = 1.0_dp
-            Jac(2,2) = 0.0_dp
+            
 
             
 

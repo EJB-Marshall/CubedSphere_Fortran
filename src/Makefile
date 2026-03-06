@@ -1,9 +1,9 @@
 # Makefile for src
 
 FC = gfortran
-FFLAGS = -Wall -Wextra -O3 -fbounds-check -I/opt/homebrew/include -fopenmp 
-LDFLAGS = -L/opt/homebrew/lib \
-		-lhdf5_fortran -lhdf5_f90cstub -lhdf5
+FFLAGS = -Wall -Wextra -O3 -fbounds-check -I/opt/homebrew/include -fopenmp #-g
+# LDFLAGS = -fopenmp -L/opt/homebrew/lib \
+# 		-lhdf5_fortran -lhdf5_f90cstub -lhdf5
 AR = ar
 ARFLAGS = rcs
 

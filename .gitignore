@@ -1,0 +1,19 @@
+# HDF5 output files
+*.h5
+*.hdf5
+HDF_Files/
+
+# Compiled executables and object files
+*.o
+*.mod
+*.a
+*.so
+main
+a.out
+
+# Fortran compiler temporaries
+*.f90~
+
+
+# macOS clutter
+.DS_Store

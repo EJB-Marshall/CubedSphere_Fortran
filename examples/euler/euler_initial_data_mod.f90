@@ -17,7 +17,7 @@ module euler_initial_data_mod
         real(dp) :: xcart0, ycart0, zcart0
         real(dp) :: mu, u2, u3 ! Primitives
         real(dp) :: Gamma2
-        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: xc, yc, X, Y, D, C, delta ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! Covariant Metric components
         real(dp) :: K
         real(dp) :: h, b
@@ -39,9 +39,9 @@ module euler_initial_data_mod
         ycart0 = sin(theta0)*sin(phi0)
         zcart0 = cos(theta0)
 
-        ! Height and width parameters
+        ! Height and width parameters for Gaussian
         h = 5.0_dp
-        b = 20.0_dp
+        b = 30.0_dp
 
         ! Sound speed parameter (specified from parameters namelist!)
         K = aux1
@@ -49,6 +49,10 @@ module euler_initial_data_mod
         do p  = 1,6
             do j = 1-Ngz,Ny+Ngz
                 do i = 1-Ngz,Nx+Ngz
+
+                    ! Comp coords
+                    xc = patches(p)%cgrid%coordinates_x(i,j)
+                    yc = patches(p)%cgrid%coordinates_y(i,j)
 
                     ! Compute physical coordinates
                     theta = patches(p)%cgrid%coordinates_theta(i,j)
@@ -73,14 +77,37 @@ module euler_initial_data_mod
                     u2 = 0.0_dp
                     u3 = 0.0_dp
 
+                    ! Set u2/u3 to Gaussian bump function
+                    ! u2 = 0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
+                    !         + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
+                    ! u2 = -0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
+                    !         + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
+
+                    ! if (abs(u2) < 1e-8_dp) then
+                    !     u2 = 0.0_dp
+                    ! end if
+
+                    ! if (abs(u3) < 1e-8_dp) then
+                    !     u3 = 0.0_dp
+                    ! end if
+
                     ! Compute Lorentz factor
                     Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2**(2.0_dp) + 2.0_dp*h_23*u2*u3 + h_33*u3**(2.0_dp)))
+
+                    ! Check Lorentz factor is positive
+                    if (Gamma2 <= 0.0_dp) then
+                        print *, "Initial data has unphysical Lorentz factor!"
+                        print *, "Exiting simulation..."
+                        exit
+                    end if
+
 
                     ! Set density to a Gaussian bump function:
                     mu = 1.0_dp + h*exp(-b*( (xcart-xcart0)**(2.0_dp) &
                         + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
 
                     ! mu = 1.0_dp 
+                    
 
                     ! Set conserved variables:
                     patches(p)%tl_current%soln(i,j,1) = (Gamma2*(K + 1.0_dp) - K)*mu !T^{00}

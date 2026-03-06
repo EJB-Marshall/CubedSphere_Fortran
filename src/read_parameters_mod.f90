@@ -3,7 +3,7 @@ module read_parameters_mod
     implicit none
     integer :: Nx, Ny, Ngz
     real(dp) :: t0, tend, aux1, aux2, aux3
-    character(len=128) :: filename
+    character(len=256) :: filename
 
     public t0, tend, Nx, Ny, Ngz, read_params, filename, aux1, aux2, aux3
     private 

@@ -222,20 +222,20 @@ module diff_op_mod
 
                     ! Calculate smoothness indicators and weights
 
-                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i,j,k) - 4.0_dp*u(i+1,j,k) + u(i+2,j,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i,j,k) - 2.0_dp*u(i+1,j,k) + u(i+2,j,k))**(2.0_dp) 
+                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i,j,k) - 4.0_dp*u(i+1,j,k) + u(i+2,j,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i,j,k) - 2.0_dp*u(i+1,j,k) + u(i+2,j,k))**(2) 
 
-                    beta1 = 1.0_dp/4.0_dp*(u(i+1,j,k) - u(i-1,j,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i-1,j,k) - 2.0_dp*u(i,j,k) + u(i+1,j,k))**(2.0_dp) 
+                    beta1 = 1.0_dp/4.0_dp*(u(i+1,j,k) - u(i-1,j,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i-1,j,k) - 2.0_dp*u(i,j,k) + u(i+1,j,k))**(2) 
 
 
-                    beta2 = 1.0_dp/4.0_dp*(u(i-2,j,k) -4.0_dp*u(i-1,j,k) + 3.0_dp*u(i,j,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i-2,j,k) - 2.0_dp*u(i-1,j,k) + u(i,j,k))**(2.0_dp) 
+                    beta2 = 1.0_dp/4.0_dp*(u(i-2,j,k) -4.0_dp*u(i-1,j,k) + 3.0_dp*u(i,j,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i-2,j,k) - 2.0_dp*u(i-1,j,k) + u(i,j,k))**(2) 
 
                                         
-                    alpha0 = d0/(eps + beta0)**(2.0_dp)
-                    alpha1 = d1/(eps + beta1)**(2.0_dp)
-                    alpha2 = d2/(eps + beta2)**(2.0_dp)
+                    alpha0 = d0/(eps + beta0)**(2)
+                    alpha1 = d1/(eps + beta1)**(2)
+                    alpha2 = d2/(eps + beta2)**(2)
 
                     alphasum = alpha0 + alpha1 + alpha2
 
@@ -268,20 +268,20 @@ module diff_op_mod
 
                     ! Calculate smoothness indicators and weights
 
-                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i,j,k) -4.0_dp*u(i,j+1,k) + u(i,j+2,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i,j,k) - 2.0_dp*u(i,j+1,k) + u(i,j+2,k))**(2.0_dp) 
+                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i,j,k) -4.0_dp*u(i,j+1,k) + u(i,j+2,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i,j,k) - 2.0_dp*u(i,j+1,k) + u(i,j+2,k))**(2) 
 
-                    beta1 = 1.0_dp/4.0_dp*(u(i,j+1,k) - u(i,j-1,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i,j-1,k) - 2.0_dp*u(i,j,k) + u(i,j+1,k))**(2.0_dp) 
+                    beta1 = 1.0_dp/4.0_dp*(u(i,j+1,k) - u(i,j-1,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i,j-1,k) - 2.0_dp*u(i,j,k) + u(i,j+1,k))**(2) 
 
 
-                    beta2 = 1.0_dp/4.0_dp*(u(i,j-2,k) -4.0_dp*u(i,j-1,k) + 3.0_dp*u(i,j,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i,j-2,k) - 2.0_dp*u(i,j-1,k) + u(i,j,k))**(2.0_dp) 
+                    beta2 = 1.0_dp/4.0_dp*(u(i,j-2,k) -4.0_dp*u(i,j-1,k) + 3.0_dp*u(i,j,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i,j-2,k) - 2.0_dp*u(i,j-1,k) + u(i,j,k))**(2) 
 
                                         
-                    alpha0 = d0/(eps + beta0)**(2.0_dp)
-                    alpha1 = d1/(eps + beta1)**(2.0_dp)
-                    alpha2 = d2/(eps + beta2)**(2.0_dp)
+                    alpha0 = d0/(eps + beta0)**(2)
+                    alpha1 = d1/(eps + beta1)**(2)
+                    alpha2 = d2/(eps + beta2)**(2)
 
                     alphasum = alpha0 + alpha1 + alpha2
 
@@ -364,20 +364,20 @@ module diff_op_mod
 
                     ! Calculate smoothness indicators and weights
 
-                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i+1,j,k) - 4.0_dp*u(i,j,k) + u(i-1,j,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i+1,j,k) - 2.0_dp*u(i,j,k) + u(i-1,j,k))**(2.0_dp) 
+                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i+1,j,k) - 4.0_dp*u(i,j,k) + u(i-1,j,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i+1,j,k) - 2.0_dp*u(i,j,k) + u(i-1,j,k))**(2) 
 
-                    beta1 = 1.0_dp/4.0_dp*(u(i,j,k) - u(i+2,j,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i+2,j,k) - 2.0_dp*u(i+1,j,k) + u(i,j,k))**(2.0_dp) 
+                    beta1 = 1.0_dp/4.0_dp*(u(i,j,k) - u(i+2,j,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i+2,j,k) - 2.0_dp*u(i+1,j,k) + u(i,j,k))**(2) 
 
 
-                    beta2 = 1.0_dp/4.0_dp*(u(i+2,j,k) -4.0_dp*u(i+2,j,k) + 3.0_dp*u(i+1,j,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i+3,j,k) - 2.0_dp*u(i+2,j,k) + u(i+1,j,k))**(2.0_dp) 
+                    beta2 = 1.0_dp/4.0_dp*(u(i+2,j,k) -4.0_dp*u(i+2,j,k) + 3.0_dp*u(i+1,j,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i+3,j,k) - 2.0_dp*u(i+2,j,k) + u(i+1,j,k))**(2) 
 
                                         
-                    alpha0 = d0/(eps + beta0)**(2.0_dp)
-                    alpha1 = d1/(eps + beta1)**(2.0_dp)
-                    alpha2 = d2/(eps + beta2)**(2.0_dp)
+                    alpha0 = d0/(eps + beta0)**(2)
+                    alpha1 = d1/(eps + beta1)**(2)
+                    alpha2 = d2/(eps + beta2)**(2)
 
                     alphasum = alpha0 + alpha1 + alpha2
 
@@ -410,20 +410,20 @@ module diff_op_mod
 
                     ! Calculate smoothness indicators and weights
 
-                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i,j+1,k) -4.0_dp*u(i,j,k) + u(i,j-1,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i,j+1,k) - 2.0_dp*u(i,j,k) + u(i,j-1,k))**(2.0_dp) 
+                    beta0 = 1.0_dp/4.0_dp*(3.0_dp*u(i,j+1,k) -4.0_dp*u(i,j,k) + u(i,j-1,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i,j+1,k) - 2.0_dp*u(i,j,k) + u(i,j-1,k))**(2) 
 
-                    beta1 = 1.0_dp/4.0_dp*(u(i,j,k) - u(i,j+2,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i,j+2,k) - 2.0_dp*u(i,j+1,k) + u(i,j,k))**(2.0_dp) 
+                    beta1 = 1.0_dp/4.0_dp*(u(i,j,k) - u(i,j+2,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i,j+2,k) - 2.0_dp*u(i,j+1,k) + u(i,j,k))**(2) 
 
 
-                    beta2 = 1.0_dp/4.0_dp*(u(i,j+2,k) -4.0_dp*u(i,j+2,k) + 3.0_dp*u(i,j+1,k))**(2.0_dp) &
-                                        + 13.0_dp/12.0_dp*(u(i,j+3,k) - 2.0_dp*u(i,j+2,k) + u(i,j+1,k))**(2.0_dp) 
+                    beta2 = 1.0_dp/4.0_dp*(u(i,j+2,k) -4.0_dp*u(i,j+2,k) + 3.0_dp*u(i,j+1,k))**(2) &
+                                        + 13.0_dp/12.0_dp*(u(i,j+3,k) - 2.0_dp*u(i,j+2,k) + u(i,j+1,k))**(2) 
 
                                         
-                    alpha0 = d0/(eps + beta0)**(2.0_dp)
-                    alpha1 = d1/(eps + beta1)**(2.0_dp)
-                    alpha2 = d2/(eps + beta2)**(2.0_dp)
+                    alpha0 = d0/(eps + beta0)**(2)
+                    alpha1 = d1/(eps + beta1)**(2)
+                    alpha2 = d2/(eps + beta2)**(2)
 
                     alphasum = alpha0 + alpha1 + alpha2
 

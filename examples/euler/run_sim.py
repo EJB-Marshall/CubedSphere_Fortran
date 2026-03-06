@@ -20,7 +20,7 @@ parser.add_argument('-f','-file', help=\
 """The name of the hdf file to be produced.""")
 parser.add_argument('-K', type=float,help=\
 """The sound speed parameter of the fluid.""")
-parser.add_argument('-sigma', type=float,help=\
+parser.add_argument('-sigma','-Sigma', type=float,help=\
 """The expnasion parameter for the background spacetime.""")
 args = parser.parse_args()
 
@@ -39,17 +39,17 @@ if args.sigma is None:
     print("Error: argument -sigma is required.")
     sys.exit(1)
 
-### Define Grid Parameters
+### Define Grid/Simulation/Aux Parameters
 
 nml_1 = "&Grid_Params"
 Nx = args.N
 Ny = args.N
-Ngz = 2
+Ngz = 3
 
 
 nml_2 = "&Sim_Params"
 t0 = 0.0
-tend = 3.0
+tend = 10.0
 filename = args.f
 
 nml_3 = "&Aux_Params"

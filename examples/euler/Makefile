@@ -1,10 +1,10 @@
 FC = gfortran
-FFLAGS = -Wall -Wextra -O3 -fbounds-check -fopenmp 
+FFLAGS = -Wall -Wextra -O3 -fbounds-check -fopenmp #-g
 SRC_DIR = ../../src
 LIB_DIR = ../../src
 LIB_NAME = libCS_modules.a
 LDFLAGS = -fopenmp -L/opt/homebrew/lib \
-		-lhdf5_fortran -lhdf5_f90cstub -lhdf5 
+		-lhdf5_fortran -lhdf5_f90cstub -lhdf5 #-g
 
 # Include path for modules
 INCLUDE_FLAGS = -I$(SRC_DIR)

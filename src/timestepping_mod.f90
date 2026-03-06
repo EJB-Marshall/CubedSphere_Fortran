@@ -5,9 +5,39 @@ module timestepping_mod
     use interp_boundary_mod, only: interp_ghost_points
     use jacobian_mod, only: transform_vectors
     use patch_mod
+    implicit none
+
+    real(dp), allocatable :: y0(:,:,:,:), y1(:,:,:,:), y2(:,:,:,:), y3(:,:,:,:)
+    real(dp), allocatable :: k1(:,:,:,:), k2(:,:,:,:), k3(:,:,:,:), k4(:,:,:,:)
 
 
     contains
+
+    !-------------------------------
+    ! Initialise RK Arrays
+    !--------------------------------
+    
+    ! This routine means we allocate the temporary arrays once
+    ! at the start of the evolution loop. 
+    subroutine initialise_rk_arrays(patches)
+        implicit none
+        type(patch) :: patches(6)
+
+        ! Substep arrays
+        allocate(y0(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar))
+        allocate(y1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar))
+        allocate(y2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar))
+        allocate(y3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar))
+
+        ! RHS arrays
+        allocate(k1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar))
+        allocate(k2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar))
+        allocate(k3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar))
+        allocate(k4(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar))
+
+
+    end subroutine initialise_rk_arrays
+
 
     !#######################################
     !# "Classic" RK4 Solver
@@ -17,14 +47,14 @@ module timestepping_mod
         type(patch), intent(inout) :: patches(6)
         real(dp), intent(in) :: dt
         real(dp) :: t0
-        real(dp) :: y0(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
-        real(dp) :: k1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
-                    k2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
-                    k3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), & 
-                    k4(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)! Runge-Kutta Substeps
-        real(dp) :: y1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), & 
-                    y2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
-                    y3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
+        ! real(dp) :: y0(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
+        ! real(dp) :: k1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
+        !             k2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
+        !             k3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), & 
+        !             k4(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)! Runge-Kutta Substeps
+        ! real(dp) :: y1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), & 
+        !             y2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
+        !             y3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
         integer :: p, k 
 
         ! Initialise substep arrays
@@ -120,12 +150,12 @@ module timestepping_mod
         type(patch), intent(inout) :: patches(6)
         real(dp), intent(in) :: dt
         real(dp) :: t0
-        real(dp) :: y0(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
-        real(dp) :: k1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
-                    k2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
-                    k3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
-        real(dp) :: y1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), & 
-                    y2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
+        ! real(dp) :: y0(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
+        ! real(dp) :: k1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
+        !             k2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), &
+        !             k3(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
+        ! real(dp) :: y1(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar), & 
+        !             y2(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
         integer :: p 
 
         ! Initialise substep arrays

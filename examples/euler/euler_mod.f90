@@ -10,13 +10,15 @@ module euler_mod
 
     type, extends(pde_system) :: euler
     real(dp) :: K ! Fluid sound speed
-    real(dp) :: sigma ! Expansion parameter
+    real(dp) :: sigma ! Expansion paramete
+    real(dp), allocatable :: X_Centre(:,:), Y_Centre(:,:), X_Bdy(:,:), Y_Bdy(:,:)
 
 
     contains 
 
     procedure :: system_init => euler_init
-    procedure :: compute_rhs => euler_compute_rhs    
+    procedure :: compute_rhs => euler_compute_rhs
+    procedure :: compute_metric_contravariant 
     procedure :: conserved_to_primitive
     procedure :: primitive_to_conserved
     procedure :: compute_characteristic_speeds_xi
@@ -37,6 +39,9 @@ module euler_mod
     subroutine euler_init(this)
         implicit none
         class(euler), intent(inout) :: this
+        integer :: i
+        real(dp) :: dx
+
 
         this%Nvar = 3 ! Number of variables
         this%Nvec = 1 ! Number of vectors
@@ -46,6 +51,26 @@ module euler_mod
         this%CS_y = 1.0_dp
         this%K = aux1
         this%sigma = aux2
+
+
+        ! Initialise certain metric components
+
+        dx = (2.0_dp*pi/4.0_dp)/(real(Nx,dp))
+
+        allocate(this%X_Centre(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz))
+        allocate(this%Y_Centre(1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz))
+        allocate(this%X_Bdy   (1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz))
+        allocate(this%Y_Bdy   (1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz))
+
+        do i = 1-Ngz, Nx+Ngz
+            this%X_centre(i,:) = tan(-pi/4.0_dp + (real(i,dp) - 0.5_dp)*dx) ! Compute cell centres in x direction
+            this%X_Bdy(i,:) = tan(-pi/4.0_dp + (real(i,dp) - 0.5_dp)*dx + dx/2.0_dp)
+        end do
+
+        do i = 1-Ngz, Ny+Ngz
+            this%Y_centre(:,i) = tan(-pi/4.0_dp + (real(i,dp) - 0.5_dp)*dx) ! Compute cell centres in y direction
+            this%Y_Bdy(:,i) = tan(-pi/4.0_dp + (real(i,dp) - 0.5_dp)*dx + dx/2.0_dp)
+        end do
     
     end subroutine euler_init
 
@@ -54,36 +79,40 @@ module euler_mod
     !# Compute metric components
     !########################################################
 
-    subroutine compute_metric_contravariant(cgrid,hup_22,hup_23,hup_33)
+    subroutine compute_metric_contravariant(this,hup_22,hup_23,hup_33)
         implicit none
-        type(grid), intent(in) :: cgrid
+        class(euler), intent(inout) :: this
         real(dp), intent(out) :: hup_22(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                     hup_23(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz), &
                     hup_33(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
-        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: X, Y, D, C, delta, C4, D4 ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! Covariant components
         integer :: i, j
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
-                X = tan(cgrid%coordinates_x(i,j)) ! Cell centres
-                Y = tan(cgrid%coordinates_y(i,j))
-
-                delta = 1.0_dp + X**(2.0_dp) + Y**(2.0_dp)
-                C = sqrt(1.0_dp + X**(2.0_dp))
-                D = sqrt(1.0_dp + Y**(2.0_dp))
+                
+                ! Define X,Y coordinate expressions
+                X = this%X_Centre(i,j)
+                Y = this%Y_Centre(i,j)
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C4 = C*C*C*C
+                D4 = D*D*D*D
 
                 ! Metric components (r=1)
-                h_22 = (D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
-                h_23 = (-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
-                h_33 = (C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+                h_22 = (D*D*C4)/(delta*delta)
+                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = (C*C*D4)/(delta*delta)
+
 
                 ! Metric contravariant component
-                hup_22(i,j) = h_33/(-h_23**(2.0_dp) + h_22*h_33)
+                hup_22(i,j) = h_33/(-h_23*h_23 + h_22*h_33)
 
-                hup_23(i,j) = -h_23/(-h_23**(2.0_dp) + h_22*h_33)
+                hup_23(i,j) = -h_23/(-h_23*h_23 + h_22*h_33)
 
-                hup_33(i,j) = h_22/(-h_23**(2.0_dp) + h_22*h_33)
+                hup_33(i,j) = h_22/(-h_23*h_23 + h_22*h_33)
 
             end do
         end do
@@ -96,14 +125,14 @@ module euler_mod
     !# Convert Between Primitive and Conserved Variables
     !########################################################
 
-    subroutine conserved_to_primitive(this,cgrid,cons,prims)
+    subroutine conserved_to_primitive(this,cons,prims)
         implicit none
         class(euler), intent(inout) :: this
-        type(grid), intent(in) :: cgrid
+        ! type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: cons(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp) :: T_00, T_02, T_03 ! Contravariant components
-        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: X, Y, D, C, delta, C4, D4 ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! Covariant components
         real(dp) :: Q
         real(dp) :: Gamma2, mu, u2, u3 ! Primitive variables
@@ -121,26 +150,29 @@ module euler_mod
                 T_03 = cons(i,j,3)
 
 
-                X = tan(cgrid%coordinates_x(i,j)) ! Cell centres
-                Y = tan(cgrid%coordinates_y(i,j))
-
-                delta = 1.0_dp + X**(2.0_dp) + Y**(2.0_dp)
-                C = sqrt(1.0_dp + X**(2.0_dp))
-                D = sqrt(1.0_dp + Y**(2.0_dp))
+                ! Define X,Y coordinate expressions
+                X = this%X_Centre(i,j)
+                Y = this%Y_Centre(i,j)
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C4 = C*C*C*C
+                D4 = D*D*D*D
 
                 ! Metric components (r=1)
-                h_22 = (D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
-                h_23 = (-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
-                h_33 = (C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+                h_22 = (D*D*C4)/(delta*delta)
+                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = (C*C*D4)/(delta*delta)
+
 
                 ! Define Q variable
-                Q = (h_22*T_02**(2.0_dp) + 2.0_dp*h_23*T_02*T_03 + h_33*T_03**(2.0_dp))&
-                    /((this%K+1.0_dp)**(2.0_dp)*(T_00)**(2.0_dp))
+                Q = (h_22*T_02*T_02 + 2.0_dp*h_23*T_02*T_03 + h_33*T_03*T_03)&
+                    /((this%K+1.0_dp)*(this%K+1.0_dp)*T_00*T_00)
 
                 ! Primitive recovery
 
                 Gamma2 = (1.0_dp - 2.0_dp*this%K*(1.0_dp + this%K)*Q + sqrt(1.0_dp - 4.0_dp*this%K*Q))&
-                            /(2.0_dp*(1.0_dp - 2.0_dp*(1.0_dp + this%K)**(2.0_dp)*Q))
+                            /(2.0_dp*(1.0_dp - 2.0_dp*(1.0_dp + this%K)*(1.0_dp + this%K)*Q))
                 
                 mu = T_00/(Gamma2*(this%K +1.0_dp) -this%K)
 
@@ -161,15 +193,15 @@ module euler_mod
 
 
 
-    subroutine primitive_to_conserved(this,cgrid,loc,prims,cons)
+    subroutine primitive_to_conserved(this,loc,prims,cons)
         implicit none
         class(euler), intent(inout) :: this
-        type(grid), intent(in) :: cgrid
+        ! type(grid), intent(in) :: cgrid
         integer, intent(in) :: loc
         real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: cons(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp) :: mu, u2, u3
-        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: X, Y, D, C, delta, C4, D4 ! Coordinate expressions
         real(dp) :: Gamma2 ! Lorentz factor
         real(dp) :: h_22, h_23, h_33 ! Covariant components of 3-metric
         real(dp) :: T_00, T_02, T_03 ! Contravariant components
@@ -183,9 +215,6 @@ module euler_mod
                 u2 = prims(i,j,2)
                 u3 = prims(i,j,3)
 
-                ! Define X,Y coordinate expressions
-                ! X = tan(cgrid%coordinates_x(i,j))
-                ! Y = tan(cgrid%coordinates_y(i,j))
 
                 ! Initialise X,Y
                 X = 0.0_dp
@@ -193,27 +222,31 @@ module euler_mod
 
                 ! Define X,Y coordinate expressions
                 if (loc == 0) then
-                    X = tan(cgrid%coordinates_x(i,j)) ! Cell centres
-                    Y = tan(cgrid%coordinates_y(i,j))
+                    X = this%X_Centre(i,j) ! Cell centres
+                    Y = this%Y_Centre(i,j)
                 elseif (loc == 1) then
-                    X = tan(cgrid%coordinates_x(i,j)+cgrid%dx/2.0_dp) ! X interfaces
-                    Y = tan(cgrid%coordinates_y(i,j))
+                    X = this%X_Bdy(i,j)! X interfaces
+                    Y = this%Y_Centre(i,j)
                 else if (loc==2) then
-                    X = tan(cgrid%coordinates_x(i,j))
-                    Y = tan(cgrid%coordinates_y(i,j)+cgrid%dy/2.0_dp) ! Y interfaces
+                    X = this%X_Centre(i,j) 
+                    Y = this%Y_Bdy(i,j) ! Y interfaces
                 end if
 
-                delta = 1.0_dp +X**(2.0_dp) + Y**(2.0_dp)
-                C = sqrt(1.0_dp + X**(2.0_dp))
-                D = sqrt(1.0_dp + Y**(2.0_dp))
+
+                ! Define X,Y coordinate expressions
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C4 = C*C*C*C
+                D4 = D*D*D*D
 
                 ! Metric components (r=1)
-                h_22 = (D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
-                h_23 = (-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
-                h_33 = (C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+                h_22 = (D*D*C4)/(delta*delta)
+                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = (C*C*D4)/(delta*delta)
 
                 ! Compute Lorentz factor
-                Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2**(2.0_dp) + 2.0_dp*h_23*u2*u3 + h_33*u3**(2.0_dp)))
+                Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
 
                 ! Compute conserved variables
                 T_00 = (Gamma2*(this%K + 1.0_dp) - this%K)*mu
@@ -241,23 +274,25 @@ module euler_mod
     !########################################################
 
     ! Characteristic speeds along xi coordinate direction
-    subroutine compute_characteristic_speeds_xi(this,cgrid, t, prims_plus_x, prims_minus_x, char_speed_x)
+    subroutine compute_characteristic_speeds_xi(this, t, prims_plus_x, prims_minus_x, char_speed_x)
         implicit none
         class(euler), intent(inout) :: this
-        type(grid), intent(in) :: cgrid
+        ! type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
         real(dp), intent(in) :: prims_plus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), prims_minus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: char_speed_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp) :: u2_plus, u3_plus
         real(dp) :: u2_minus, u3_minus
         real(dp) :: unorm_plus, unorm_minus ! Norm of spatial velocity
-        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: X, Y, D, C, delta, C4, D4 ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
         real(dp) :: hup_22 ! 3-metric contravariant component
         real(dp) :: lam1_plus, lam1_minus, lam2_plus, lam2_minus
         real(dp) :: lam3_plus, lam3_minus
-        
+        real(dp) :: exp_sigma
         integer :: i, j
+
+        exp_sigma = exp(((1.0_dp)-this%sigma)*t)
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -268,45 +303,49 @@ module euler_mod
                 u2_minus = prims_minus_x(i,j,2)
                 u3_minus = prims_minus_x(i,j,3)
 
-                ! Define X,Y coordinate expressions
-                X = tan(cgrid%coordinates_x(i,j)+cgrid%dx/2.0_dp) ! Need the x coordinate at cell boundaries
-                Y = tan(cgrid%coordinates_y(i,j)) 
-                delta = 1.0_dp +X**(2.0_dp) + Y**(2.0_dp)
-                C = sqrt(1.0_dp + X**(2.0_dp))
-                D = sqrt(1.0_dp + Y**(2.0_dp))
 
-                ! Metric covariant components (r=1)
-                h_22 = (D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
-                h_23 = (-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
-                h_33 = (C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+                ! Define X,Y coordinate expressions
+                X = this%X_Bdy(i,j)
+                Y = this%Y_Centre(i,j)
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C4 = C*C*C*C
+                D4 = D*D*D*D
+
+                ! Metric components (r=1)
+                h_22 = (D*D*C4)/(delta*delta)
+                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = (C*C*D4)/(delta*delta)
 
                 ! Metric contravariant component
-                hup_22 = h_33/(-h_23**(2.0_dp) + h_22*h_33)
+                hup_22 = h_33/(-h_23*h_23 + h_22*h_33)
 
+                
                 !Norm of spatial fluid velocity
-                unorm_plus = (h_22*u2_plus**(2.0_dp) + 2.0_dp*h_23*u2_plus*u3_plus + h_33*u3_plus**(2.0_dp))
+                unorm_plus = (h_22*u2_plus*u2_plus + 2.0_dp*h_23*u2_plus*u3_plus + h_33*u3_plus*u3_plus)
 
-                unorm_minus = (h_22*u2_minus**(2.0_dp) + 2.0_dp*h_23*u2_minus*u3_minus + h_33*u3_minus**(2.0_dp))
+                unorm_minus = (h_22*u2_minus*u2_minus + 2.0_dp*h_23*u2_minus*u3_minus + h_33*u3_minus*u3_minus)
 
                 ! Compute eigenvalues at interfaces 
-                lam1_plus = exp((1.0_dp-this%sigma)*t)*u2_plus
+                lam1_plus = exp_sigma*u2_plus
 
-                lam1_minus = exp((1.0_dp-this%sigma)*t)*u2_minus
+                lam1_minus = exp_sigma*u2_minus
                 
-                lam2_plus = exp((1.0_dp-this%sigma)*t)*( (1.0_dp - this%K)*u2_plus + sqrt(this%K &
-                            *(1.0_dp - unorm_plus)*(hup_22*(1.0_dp - this%K*unorm_plus) - u2_plus**(2.0_dp)*(1.0_dp-this%K))))&
+                lam2_plus = exp_sigma*( (1.0_dp - this%K)*u2_plus + sqrt(this%K &
+                            *(1.0_dp - unorm_plus)*(hup_22*(1.0_dp - this%K*unorm_plus) - u2_plus*u2_plus*(1.0_dp-this%K))))&
                             /(1.0_dp - this%K*unorm_plus)
 
-                lam2_minus = exp((1.0_dp-this%sigma)*t)*( (1.0_dp - this%K)*u2_minus + sqrt(this%K &
-                            *(1.0_dp - unorm_minus)*(hup_22*(1.0_dp - this%K*unorm_minus) - u2_minus**(2.0_dp)*(1.0_dp-this%K))))&
+                lam2_minus = exp_sigma*( (1.0_dp - this%K)*u2_minus + sqrt(this%K &
+                            *(1.0_dp - unorm_minus)*(hup_22*(1.0_dp - this%K*unorm_minus) - u2_minus*u2_minus*(1.0_dp-this%K))))&
                             /(1.0_dp - this%K*unorm_minus)
 
-                lam3_plus = exp((1.0_dp-this%sigma)*t)*( (1.0_dp - this%K)*u2_plus - sqrt(this%K &
-                            *(1.0_dp - unorm_plus)*(hup_22*(1.0_dp - this%K*unorm_plus) - u2_plus**(2.0_dp)*(1.0_dp-this%K))))&
+                lam3_plus = exp_sigma*( (1.0_dp - this%K)*u2_plus - sqrt(this%K &
+                            *(1.0_dp - unorm_plus)*(hup_22*(1.0_dp - this%K*unorm_plus) - u2_plus*u2_plus*(1.0_dp-this%K))))&
                             /(1.0_dp - this%K*unorm_plus)
 
-                lam3_minus = exp((1.0_dp-this%sigma)*t)*( (1.0_dp - this%K)*u2_minus - sqrt(this%K &
-                            *(1.0_dp - unorm_minus)*(hup_22*(1.0_dp - this%K*unorm_minus) - u2_minus**(2.0_dp)*(1.0_dp-this%K))))&
+                lam3_minus = exp_sigma*( (1.0_dp - this%K)*u2_minus - sqrt(this%K &
+                            *(1.0_dp - unorm_minus)*(hup_22*(1.0_dp - this%K*unorm_minus) - u2_minus*u2_minus*(1.0_dp-this%K))))&
                             /(1.0_dp - this%K*unorm_minus)
                 
 
@@ -326,23 +365,25 @@ module euler_mod
     end subroutine compute_characteristic_speeds_xi
 
 
-    subroutine compute_characteristic_speeds_eta(this,cgrid, t,prims_plus_y, prims_minus_y, char_speed_y)
+    subroutine compute_characteristic_speeds_eta(this, t,prims_plus_y, prims_minus_y, char_speed_y)
         implicit none
         class(euler), intent(inout) :: this
-        type(grid), intent(in) :: cgrid
+        ! type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
         real(dp), intent(in) :: prims_plus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), prims_minus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: char_speed_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp) :: u2_plus, u3_plus
         real(dp) :: u2_minus, u3_minus
         real(dp) :: unorm_plus, unorm_minus ! Norm of spatial velocity
-        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: X, Y, D, C, delta, C4, D4 ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
         real(dp) :: hup_33 ! 3-metric contravariant component
         real(dp) :: lam1_plus, lam1_minus, lam2_plus, lam2_minus
         real(dp) :: lam3_plus, lam3_minus
-        
+        real(dp) :: exp_sigma
         integer :: i, j
+
+        exp_sigma = exp((1.0_dp-this%sigma)*t)
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -354,44 +395,46 @@ module euler_mod
                 u3_minus = prims_minus_y(i,j,3)
 
                 ! Define X,Y coordinate expressions
-                X = tan(cgrid%coordinates_x(i,j))
-                Y = tan(cgrid%coordinates_y(i,j)+cgrid%dy/2.0_dp) ! Need the y coordinate at cell boundaries 
-                delta = 1.0_dp +X**(2.0_dp) + Y**(2.0_dp)
-                C = sqrt(1.0_dp + X**(2.0_dp))
-                D = sqrt(1.0_dp + Y**(2.0_dp))
+                X = this%X_Centre(i,j)
+                Y = this%Y_Bdy(i,j)
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C4 = C*C*C*C
+                D4 = D*D*D*D
 
-                ! Metric covariant components (r=1)
-                h_22 = (D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
-                h_23 = (-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
-                h_33 = (C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+                ! Metric components (r=1)
+                h_22 = (D*D*C4)/(delta*delta)
+                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = (C*C*D4)/(delta*delta)
 
                 ! Metric contravariant component
-                hup_33 = h_22/(-h_23**(2.0_dp) + h_22*h_33)
+                hup_33 = h_22/(-h_23*h_23 + h_22*h_33)
 
                 !Norm of spatial fluid velocity
-                unorm_plus = (h_22*u2_plus**(2.0_dp) + 2.0_dp*h_23*u2_plus*u3_plus + h_33*u3_plus**(2.0_dp))
+                unorm_plus = (h_22*u2_plus*u2_plus + 2.0_dp*h_23*u2_plus*u3_plus + h_33*u3_plus*u3_plus)
 
-                unorm_minus = (h_22*u2_minus**(2.0_dp) + 2.0_dp*h_23*u2_minus*u3_minus + h_33*u3_minus**(2.0_dp))
+                unorm_minus = (h_22*u2_minus*u2_minus + 2.0_dp*h_23*u2_minus*u3_minus + h_33*u3_minus*u3_minus)
 
                 ! Compute eigenvalues at interfaces 
-                lam1_plus = exp((1.0_dp-this%sigma)*t)*u3_plus
+                lam1_plus = exp_sigma*u3_plus
 
-                lam1_minus = exp((1.0_dp-this%sigma)*t)*u3_minus
+                lam1_minus = exp_sigma*u3_minus
                 
-                lam2_plus = exp((1.0_dp-this%sigma)*t)*( (1.0_dp - this%K)*u3_plus + sqrt(this%K &
-                            *(1.0_dp - unorm_plus)*(hup_33*(1.0_dp - this%K*unorm_plus) - u3_plus**(2.0_dp)*(1.0_dp-this%K))))&
+                lam2_plus = exp_sigma*( (1.0_dp - this%K)*u3_plus + sqrt(this%K &
+                            *(1.0_dp - unorm_plus)*(hup_33*(1.0_dp - this%K*unorm_plus) - u3_plus*u3_plus*(1.0_dp-this%K))))&
                             /(1.0_dp - this%K*unorm_plus)
 
-                lam2_minus = exp((1.0_dp-this%sigma)*t)*( (1.0_dp - this%K)*u3_minus + sqrt(this%K &
-                            *(1.0_dp - unorm_minus)*(hup_33*(1.0_dp - this%K*unorm_minus) - u3_minus**(2.0_dp)*(1.0_dp-this%K))))&
+                lam2_minus = exp_sigma*( (1.0_dp - this%K)*u3_minus + sqrt(this%K &
+                            *(1.0_dp - unorm_minus)*(hup_33*(1.0_dp - this%K*unorm_minus) - u3_minus*u3_minus*(1.0_dp-this%K))))&
                             /(1.0_dp - this%K*unorm_minus)
 
-                lam3_plus = exp((1.0_dp-this%sigma)*t)*( (1.0_dp - this%K)*u3_plus - sqrt(this%K &
-                            *(1.0_dp - unorm_plus)*(hup_33*(1.0_dp - this%K*unorm_plus) - u3_plus**(2.0_dp)*(1.0_dp-this%K))))&
+                lam3_plus = exp_sigma*( (1.0_dp - this%K)*u3_plus - sqrt(this%K &
+                            *(1.0_dp - unorm_plus)*(hup_33*(1.0_dp - this%K*unorm_plus) - u3_plus*u3_plus*(1.0_dp-this%K))))&
                             /(1.0_dp - this%K*unorm_plus)
 
-                lam3_minus = exp((1.0_dp-this%sigma)*t)*( (1.0_dp - this%K)*u3_minus - sqrt(this%K &
-                            *(1.0_dp - unorm_minus)*(hup_33*(1.0_dp - this%K*unorm_minus) - u3_minus**(2.0_dp)*(1.0_dp-this%K))))&
+                lam3_minus = exp_sigma*( (1.0_dp - this%K)*u3_minus - sqrt(this%K &
+                            *(1.0_dp - unorm_minus)*(hup_33*(1.0_dp - this%K*unorm_minus) - u3_minus*u3_minus*(1.0_dp-this%K))))&
                             /(1.0_dp - this%K*unorm_minus)
                 
 
@@ -416,10 +459,10 @@ module euler_mod
     !# Compute Fluxes
     !########################################################
 
-    subroutine compute_flux_F1(this,cgrid,t,prims_plus_x,prims_minus_x,flux_F1_plus, flux_F1_minus)
+    subroutine compute_flux_F1(this,t,prims_plus_x,prims_minus_x,flux_F1_plus, flux_F1_minus)
         implicit none
         class(euler), intent(inout) :: this
-        type(grid), intent(in) :: cgrid
+        ! type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
         real(dp), intent(in) :: prims_plus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), prims_minus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: flux_F1_plus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), flux_F1_minus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
@@ -427,14 +470,16 @@ module euler_mod
         real(dp) :: mu_minus, u2_minus, u3_minus
         real(dp) :: unorm_plus, unorm_minus ! Norm of spatial velocity
         real(dp) :: Gamma2_plus, Gamma2_minus ! Norm of spatial velocity
-        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: X, Y, D, C, delta, C4, D4, delta3 ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
         real(dp) :: det_h ! 3-determinant
         ! Stress-Energy Components
         real(dp) :: T_02_plus, T_22_velocity_plus, T_23_velocity_plus
         real(dp) :: T_02_minus, T_22_velocity_minus, T_23_velocity_minus
+        real(dp) :: exp_sigma
         integer :: i, j
 
+        exp_sigma = exp((1.0_dp-this%sigma)*t)
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -447,24 +492,29 @@ module euler_mod
                 u2_minus = prims_minus_x(i,j,2)
                 u3_minus = prims_minus_x(i,j,3)
 
+
                 ! Define X,Y coordinate expressions
-                X = tan(cgrid%coordinates_x(i,j)+cgrid%dx/2.0_dp) ! Need the x coordinate at cell boundaries 
-                Y = tan(cgrid%coordinates_y(i,j)) 
-                delta = 1.0_dp + X**(2.0_dp) + Y**(2.0_dp)
-                C = sqrt(1.0_dp + X**(2.0_dp))
-                D = sqrt(1.0_dp + Y**(2.0_dp))
- 
+                X = this%X_Bdy(i,j)
+                Y = this%Y_Centre(i,j)
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C4 = C*C*C*C
+                D4 = D*D*D*D
+                delta3 = delta*delta*delta
+
                 ! Metric covariant components (r=1)
-                h_22 = (D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
-                h_23 = (-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
-                h_33 = (C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+                h_22 = (D*D*C4)/(delta*delta)
+                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = (C*C*D4)/(delta*delta)
 
-                det_h = 1.0_dp*(C**(4.0_dp)*D**(4.0_dp))/((delta)**(3.0_dp))
+                det_h = 1.0_dp*(C4*D4)/(delta3)
 
+                
                 !Norm of spatial fluid velocity
-                unorm_plus = (h_22*u2_plus**(2.0_dp) + 2.0_dp*h_23*u2_plus*u3_plus + h_33*u3_plus**(2.0_dp))
+                unorm_plus = (h_22*u2_plus*u2_plus + 2.0_dp*h_23*u2_plus*u3_plus + h_33*u3_plus*u3_plus)
 
-                unorm_minus = (h_22*u2_minus**(2.0_dp) + 2.0_dp*h_23*u2_minus*u3_minus + h_33*u3_minus**(2.0_dp))
+                unorm_minus = (h_22*u2_minus*u2_minus + 2.0_dp*h_23*u2_minus*u3_minus + h_33*u3_minus*u3_minus)
 
                 ! Compute Lorentz Factor
                 Gamma2_plus = 1.0_dp/(1.0_dp - unorm_plus)
@@ -476,22 +526,22 @@ module euler_mod
                 T_02_minus = Gamma2_minus*(1.0_dp + this%K)*u2_minus*mu_minus
 
                 ! Note, the pressure terms are discretised separately from the main flux term!
-                T_22_velocity_plus = Gamma2_plus*(1.0_dp + this%K)*u2_plus**(2.0_dp)*mu_plus 
-                T_22_velocity_minus = Gamma2_minus*(1.0_dp + this%K)*u2_minus**(2.0_dp)*mu_minus
+                T_22_velocity_plus = Gamma2_plus*(1.0_dp + this%K)*u2_plus*u2_plus*mu_plus 
+                T_22_velocity_minus = Gamma2_minus*(1.0_dp + this%K)*u2_minus*u2_minus*mu_minus
 
                 T_23_velocity_plus = Gamma2_plus*(1.0_dp + this%K)*u2_plus*u3_plus*mu_plus 
                 T_23_velocity_minus = Gamma2_minus*(1.0_dp + this%K)*u2_minus*u3_minus*mu_minus 
                  
 
                 ! Compute fluxes
-                flux_F1_plus(i,j,1) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_02_plus
-                flux_F1_minus(i,j,1) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_02_minus
+                flux_F1_plus(i,j,1) = exp_sigma*sqrt(det_h)*T_02_plus
+                flux_F1_minus(i,j,1) = exp_sigma*sqrt(det_h)*T_02_minus
 
-                flux_F1_plus(i,j,2) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_22_velocity_plus
-                flux_F1_minus(i,j,2) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_22_velocity_minus
+                flux_F1_plus(i,j,2) = exp_sigma*sqrt(det_h)*T_22_velocity_plus
+                flux_F1_minus(i,j,2) = exp_sigma*sqrt(det_h)*T_22_velocity_minus
 
-                flux_F1_plus(i,j,3) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_23_velocity_plus
-                flux_F1_minus(i,j,3) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_23_velocity_minus
+                flux_F1_plus(i,j,3) = exp_sigma*sqrt(det_h)*T_23_velocity_plus
+                flux_F1_minus(i,j,3) = exp_sigma*sqrt(det_h)*T_23_velocity_minus
 
 
 
@@ -502,10 +552,10 @@ module euler_mod
     end subroutine compute_flux_F1
 
 
-    subroutine compute_flux_F2(this,cgrid,t,prims_plus_y,prims_minus_y,flux_F2_plus, flux_F2_minus)
+    subroutine compute_flux_F2(this,t,prims_plus_y,prims_minus_y,flux_F2_plus, flux_F2_minus)
         implicit none
         class(euler), intent(inout) :: this
-        type(grid), intent(in) :: cgrid
+        ! type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
         real(dp), intent(in) :: prims_plus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), prims_minus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: flux_F2_plus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), flux_F2_minus(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
@@ -513,14 +563,16 @@ module euler_mod
         real(dp) :: mu_minus, u2_minus, u3_minus
         real(dp) :: unorm_plus, unorm_minus ! Norm of spatial velocity
         real(dp) :: Gamma2_plus, Gamma2_minus ! Norm of spatial velocity
-        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: X, Y, D, C, delta, C4, D4, delta3 ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
         real(dp) :: det_h ! 3-determinant
         ! Stress-Energy Components
         real(dp) :: T_03_plus, T_23_velocity_plus, T_33_velocity_plus
         real(dp) :: T_03_minus, T_23_velocity_minus, T_33_velocity_minus
+        real(dp) :: exp_sigma
         integer :: i, j
 
+        exp_sigma = exp((1.0_dp-this%sigma)*t)
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -534,23 +586,26 @@ module euler_mod
                 u3_minus = prims_minus_y(i,j,3)
 
                 ! Define X,Y coordinate expressions
-                X = tan(cgrid%coordinates_x(i,j)) 
-                Y = tan(cgrid%coordinates_y(i,j)+cgrid%dy/2.0_dp) ! Need the y coordinate at cell boundaries 
-                delta = 1.0_dp +X**(2.0_dp) + Y**(2.0_dp)
-                C = sqrt(1.0_dp + X**(2.0_dp))
-                D = sqrt(1.0_dp + Y**(2.0_dp))
+                X = this%X_Centre(i,j)
+                Y = this%Y_Bdy(i,j)
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C4 = C*C*C*C
+                D4 = D*D*D*D
+                delta3 = delta*delta*delta
 
                 ! Metric covariant components (r=1)
-                h_22 = (D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
-                h_23 = (-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
-                h_33 = (C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+                h_22 = (D*D*C4)/(delta*delta)
+                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = (C*C*D4)/(delta*delta)
 
-                det_h = 1.0_dp*(C**(4.0_dp)*D**(4.0_dp))/((delta)**(3.0_dp))
+                det_h = 1.0_dp*(C4*D4)/(delta3)
 
                 !Norm of spatial fluid velocity
-                unorm_plus = (h_22*u2_plus**(2.0_dp) + 2.0_dp*h_23*u2_plus*u3_plus + h_33*u3_plus**(2.0_dp))
+                unorm_plus = (h_22*u2_plus*u2_plus + 2.0_dp*h_23*u2_plus*u3_plus + h_33*u3_plus*u3_plus)
 
-                unorm_minus = (h_22*u2_minus**(2.0_dp) + 2.0_dp*h_23*u2_minus*u3_minus + h_33*u3_minus**(2.0_dp))
+                unorm_minus = (h_22*u2_minus*u2_minus + 2.0_dp*h_23*u2_minus*u3_minus + h_33*u3_minus*u3_minus)
 
                 ! Compute Lorentz Factor
                 Gamma2_plus = 1.0_dp/(1.0_dp - unorm_plus)
@@ -564,19 +619,19 @@ module euler_mod
                 T_23_velocity_plus = Gamma2_plus*(1.0_dp + this%K)*u2_plus*u3_plus*mu_plus 
                 T_23_velocity_minus = Gamma2_minus*(1.0_dp + this%K)*u2_minus*u3_minus*mu_minus
 
-                T_33_velocity_plus = Gamma2_plus*(1.0_dp + this%K)*u3_plus**(2.0_dp)*mu_plus 
-                T_33_velocity_minus = Gamma2_minus*(1.0_dp + this%K)*u3_minus**(2.0_dp)*mu_minus 
+                T_33_velocity_plus = Gamma2_plus*(1.0_dp + this%K)*u3_plus*u3_plus*mu_plus 
+                T_33_velocity_minus = Gamma2_minus*(1.0_dp + this%K)*u3_minus*u3_minus*mu_minus 
                  
 
                 ! Compute fluxes
-                flux_F2_plus(i,j,1) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_03_plus
-                flux_F2_minus(i,j,1) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_03_minus
+                flux_F2_plus(i,j,1) = exp_sigma*sqrt(det_h)*T_03_plus
+                flux_F2_minus(i,j,1) = exp_sigma*sqrt(det_h)*T_03_minus
 
-                flux_F2_plus(i,j,2) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_23_velocity_plus
-                flux_F2_minus(i,j,2) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_23_velocity_minus
+                flux_F2_plus(i,j,2) = exp_sigma*sqrt(det_h)*T_23_velocity_plus
+                flux_F2_minus(i,j,2) = exp_sigma*sqrt(det_h)*T_23_velocity_minus
 
-                flux_F2_plus(i,j,3) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_33_velocity_plus
-                flux_F2_minus(i,j,3) = exp((1.0_dp-this%sigma)*t)*sqrt(det_h)*T_33_velocity_minus
+                flux_F2_plus(i,j,3) = exp_sigma*sqrt(det_h)*T_33_velocity_plus
+                flux_F2_minus(i,j,3) = exp_sigma*sqrt(det_h)*T_33_velocity_minus
 
             end do
         end do
@@ -592,8 +647,10 @@ module euler_mod
         real(dp), intent(in) :: prims_plus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), prims_minus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: flux_pressure_F1(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp) :: mu_plus, mu_minus
+        real(dp) :: exp_sigma
         integer :: i,j
 
+        exp_sigma = exp((1.0_dp-this%sigma)*t)
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz 
@@ -602,7 +659,9 @@ module euler_mod
                 mu_minus = prims_minus_x(i,j,1)
 
                 
-                flux_pressure_F1(i,j) = exp((1.0_dp - this%sigma)*t)*this%K*0.5_dp*(mu_plus + mu_minus)
+                ! flux_pressure_F1(i,j) = exp((1.0_dp - this%sigma)*t)*this%K*0.5_dp*(mu_plus + mu_minus)
+
+                flux_pressure_F1(i,j) = exp_sigma*this%K*0.5_dp*(mu_plus + mu_minus)
 
 
             end do
@@ -621,7 +680,10 @@ module euler_mod
         real(dp), intent(in) :: prims_plus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), prims_minus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: flux_pressure_F2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp) :: mu_plus, mu_minus
+        real(dp) :: exp_sigma
         integer :: i,j
+
+        exp_sigma = exp((1.0_dp-this%sigma)*t)
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz 
@@ -630,7 +692,9 @@ module euler_mod
                 mu_minus = prims_minus_y(i,j,1)
 
                 
-                flux_pressure_F2(i,j) = exp((1.0_dp - this%sigma)*t)*this%K*0.5_dp*(mu_plus + mu_minus)
+                ! flux_pressure_F2(i,j) = exp((1.0_dp - this%sigma)*t)*this%K*0.5_dp*(mu_plus + mu_minus)
+
+                flux_pressure_F2(i,j) = exp_sigma*this%K*0.5_dp*(mu_plus + mu_minus)
 
 
             end do
@@ -647,20 +711,22 @@ module euler_mod
     !# Compute Fluxes
     !########################################################
 
-    subroutine compute_sources(this,cgrid,t,prims,sources)
+    subroutine compute_sources(this,t,prims,sources)
         implicit none
         class(euler), intent(inout) :: this
-        type(grid), intent(in) :: cgrid
+        ! type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
         real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: sources(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp) :: mu, u2, u3
-        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: X, Y, D, C, delta, C4, D4, C2, D2, delta2 ! Coordinate expressions
         real(dp) :: Gamma2 ! Lorentz factor
         real(dp) :: h_22, h_23, h_33 ! Covariant components of 3-metric
         real(dp) :: T_02, T_03 ! Contravariant components
+        real(dp) :: exp_sigma
         integer :: i, j
 
+        exp_sigma = exp((1.0_dp-this%sigma)*t)
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -669,20 +735,26 @@ module euler_mod
                 u2 = prims(i,j,2)
                 u3 = prims(i,j,3)
 
+
                 ! Define X,Y coordinate expressions
-                X = tan(cgrid%coordinates_x(i,j))
-                Y = tan(cgrid%coordinates_y(i,j))
-                delta = 1.0_dp + X**(2.0_dp) + Y**(2.0_dp)
-                C = sqrt(1.0_dp + X**(2.0_dp))
-                D = sqrt(1.0_dp + Y**(2.0_dp))
+                X = this%X_Centre(i,j)
+                Y = this%Y_Centre(i,j)
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C2 = C*C
+                D2 = D*D
+                delta2 = delta*delta
+                C4 = C*C*C*C
+                D4 = D*D*D*D
 
-                ! Metric components (r=1)
-                h_22 = (D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
-                h_23 = (-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
-                h_33 = (C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+                ! Metric covariant components (r=1)
+                h_22 = (D*D*C4)/(delta*delta)
+                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = (C*C*D4)/(delta*delta)
 
-                ! Compute Lorentz factor
-                Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2**(2.0_dp) + 2.0_dp*h_23*u2*u3 + h_33*u3**(2.0_dp)))
+                ! Compute Lorentz Factor
+                Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
 
                 ! det_h = 1.0_dp*(1.0_dp+X**(2.0_dp))**(2.0_dp)*(1+Y**(2.0_dp))**(2.0_dp)/&
                 !                 ((1+X**(2.0_dp)+Y**(2.0_dp))**(3.0_dp))
@@ -695,16 +767,16 @@ module euler_mod
                 ! Compute source terms
 
                 sources(i,j,1) = 3.0_dp*this%K*(1.0_dp + this%K)*this%sigma*(Gamma2 - 1.0_dp)*mu &
-                                - (this%sigma*C**(2.0_dp)*D**(2.0_dp)*(u2**(2.0_dp)*C**(2.0_dp) - 2.0_dp*u2*u3*X*Y &
-                                + u3**(2.0_dp)*D**(2.0_dp))*Gamma2*(this%K+1.0_dp)*mu)/(delta**(2.0_dp))
+                                - (this%sigma*C2*D2*(u2*u2*C2 - 2.0_dp*u2*u3*X*Y &
+                                + u3*u3*D2)*Gamma2*(this%K+1.0_dp)*mu)/(delta2)
 
 
                 sources(i,j,2) = (3.0_dp*this%K - 1.0_dp)*this%sigma*T_02 &
-                                + (2.0_dp*exp((1.0_dp-this%sigma)*t)*Y*(-u2**(2.0_dp)*X*Y + u2*u3*D**(2.0_dp))*Gamma2*(this%K +1.0_dp)*mu) &
+                                + (2.0_dp*exp_sigma*Y*(-u2*u2*X*Y + u2*u3*D2)*Gamma2*(this%K +1.0_dp)*mu) &
                                 /(delta)
 
                 sources(i,j,3) = (3.0_dp*this%K -1.0_dp)*this%sigma*T_03 &
-                                + (2.0_dp*exp((1.0_dp-this%sigma)*t)*X*(-u3**(2.0_dp)*X*Y + u2*u3*C**(2.0_dp))*Gamma2*(this%K +1.0_dp)*mu) &
+                                + (2.0_dp*exp_sigma*X*(-u3*u3*X*Y + u2*u3*C2)*Gamma2*(this%K +1.0_dp)*mu) &
                                 /(delta)
 
                 
@@ -781,17 +853,29 @@ module euler_mod
         !#---------------------------------------
         !# Compute the determinant and metric components
         !#---------------------------------------
-        det_h = 1.0_dp*(1.0_dp+tan(cgrid%coordinates_x)**(2.0_dp))**(2.0_dp)&
-                                *(1+tan(cgrid%coordinates_y)**(2.0_dp))**(2.0_dp)/&
-                                ((1+tan(cgrid%coordinates_x)**(2.0_dp)+tan(cgrid%coordinates_y)**(2.0_dp))**(3.0_dp))
+        ! det_h = 1.0_dp*(1.0_dp+tan(cgrid%coordinates_x)**(2.0_dp))**(2.0_dp)&
+        !                         *(1.0_dp+tan(cgrid%coordinates_y)**(2.0_dp))**(2.0_dp)/&
+        !                         ((1.0_dp+tan(cgrid%coordinates_x)**(2.0_dp)+tan(cgrid%coordinates_y)**(2.0_dp))**(3.0_dp))
 
-        call compute_metric_contravariant(cgrid,hup_22,hup_23,hup_33)
+
+        ! Real powers slower than integer?
+        ! det_h = 1.0_dp*(1.0_dp + this%X_Centre*this%X_Centre)**(2.0_dp)&
+        !                         *(1.0_dp + this%Y_Centre*this%Y_Centre)**(2.0_dp)/&
+        !                         ((1.0_dp + this%X_Centre*this%X_Centre + this%Y_Centre*this%Y_Centre)**(3.0_dp))
+
+
+        ! Integer powers
+        det_h = 1.0_dp*(1.0_dp + this%X_Centre*this%X_Centre)**(2)&
+                                *(1.0_dp + this%Y_Centre*this%Y_Centre)**(2)/&
+                                ((1.0_dp + this%X_Centre*this%X_Centre + this%Y_Centre*this%Y_Centre)**(3))
+
+        call compute_metric_contravariant(this,hup_22,hup_23,hup_33)
 
         !#---------------------------------------
         !# Compute primitive variables
         !#---------------------------------------
 
-        call conserved_to_primitive(this,cgrid,u,prims)
+        call conserved_to_primitive(this,u,prims)
 
         !#---------------------------------------
         !# Reconstruct Primitives at Cell Edges
@@ -801,26 +885,26 @@ module euler_mod
 
 
         ! Obtain reconstructed conservative variables
-        call primitive_to_conserved(this,cgrid,1,prims_plus_x,cons_plus_x)
-        call primitive_to_conserved(this,cgrid,1,prims_minus_x,cons_minus_x)
-        call primitive_to_conserved(this,cgrid,2,prims_plus_y,cons_plus_y)
-        call primitive_to_conserved(this,cgrid,2,prims_minus_y,cons_minus_y)
+        call primitive_to_conserved(this,1,prims_plus_x,cons_plus_x)
+        call primitive_to_conserved(this,1,prims_minus_x,cons_minus_x)
+        call primitive_to_conserved(this,2,prims_plus_y,cons_plus_y)
+        call primitive_to_conserved(this,2,prims_minus_y,cons_minus_y)
 
 
         !#---------------------------------------
         !# Compute characteristic speeds
         !#---------------------------------------
 
-        call compute_characteristic_speeds_xi(this,cgrid,t,prims_plus_x,prims_minus_x,char_speed_x)
+        call compute_characteristic_speeds_xi(this,t,prims_plus_x,prims_minus_x,char_speed_x)
 
-        call compute_characteristic_speeds_eta(this,cgrid,t,prims_plus_y,prims_minus_y,char_speed_y)
+        call compute_characteristic_speeds_eta(this,t,prims_plus_y,prims_minus_y,char_speed_y)
 
 
         !#---------------------------------------
         !# Compute Source Terms
         !#---------------------------------------
 
-        call compute_sources(this,cgrid,t,prims,sources)
+        call compute_sources(this,t,prims,sources)
 
         
         !#---------------------------------------
@@ -829,9 +913,9 @@ module euler_mod
 
         !!! Compute "velocity fluxes"
 
-        call compute_flux_F1(this,cgrid,t,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
+        call compute_flux_F1(this,t,prims_plus_x,prims_minus_x,flux_F1_plus,flux_F1_minus)
 
-        call compute_flux_F2(this,cgrid,t,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
+        call compute_flux_F2(this,t,prims_plus_y,prims_minus_y,flux_F2_plus,flux_F2_minus)
 
         
         call local_lax_friedrichs(cgrid,3,flux_F1_plus,flux_F1_minus,cons_plus_x,cons_minus_x,char_speed_x,flux_F1)
