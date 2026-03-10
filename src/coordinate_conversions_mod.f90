@@ -1,5 +1,6 @@
 module coordinate_conversions_mod
     use real_type_mod, only: dp
+    use read_parameters_mod, only: R
     use grid_mod                                                  
     use patch_mod
     implicit none
@@ -37,34 +38,34 @@ module coordinate_conversions_mod
         select case(grid_num)
                     
             case(1)
-                xcart = 1.0_dp/D
-                ycart = X/D
-                zcart = Y/D
+                xcart = R/D
+                ycart = R*X/D
+                zcart = R*Y/D
 
             case(2)
-                xcart = -X/D
-                ycart = 1.0_dp/D
-                zcart = Y/D
+                xcart = -R*X/D
+                ycart = R/D
+                zcart = R*Y/D
 
             case(3)
-                xcart = -1.0_dp/D
-                ycart = -X/D
-                zcart = Y/D
+                xcart = -R/D
+                ycart = -R*X/D
+                zcart = R*Y/D
 
             case(4)
-                xcart = X/D
-                ycart = -1.0_dp/D
-                zcart = Y/D
+                xcart = R*X/D
+                ycart = -R/D
+                zcart = R*Y/D
 
             case(5)
-                xcart = -Y/D
-                ycart = X/D
-                zcart = 1.0_dp/D
+                xcart = -R*Y/D
+                ycart = R*X/D
+                zcart = R/D
 
             case(6)
-                xcart = Y/D
-                ycart = X/D
-                zcart = -1.0_dp/D
+                xcart = R*Y/D
+                ycart = R*X/D
+                zcart = -R/D
 
         end select
 
@@ -73,6 +74,14 @@ module coordinate_conversions_mod
         rho = sqrt(xcart**(2.0_dp) + ycart**(2.0_dp) + zcart**(2.0_dp))
 
         xp = acos(zcart/rho) !Theta coordinate 
+
+        if (abs(rho-R)>1e-14_dp) then
+            print *, "Computed and assigned radius disagree!"
+            print *, "Closing simulation..."
+
+            stop
+
+        end if
 
         ! This shifts the result from (-\pi,pi] to [0,2*pi) which is standard for spherical coordinates.
         ! if (xp < 0.0_dp) then
@@ -101,10 +110,10 @@ module coordinate_conversions_mod
         real(dp), intent(out) :: xc, yc ! Computational coordinates
         real(dp) :: xcart, ycart, zcart, X, Y
 
-        ! Assuming the radius = 1.0, physics conventions: theta is polar angle and phi is azimuthal angle
-        xcart = sin(xp)*cos(yp)
-        ycart = sin(xp)*sin(yp)
-        zcart = cos(xp)
+        ! Physics conventions: theta is polar angle and phi is azimuthal angle
+        xcart = R*sin(xp)*cos(yp)
+        ycart = R*sin(xp)*sin(yp)
+        zcart = R*cos(xp)
 
         ! Initialise variables
         X = 0.0_dp
@@ -174,34 +183,34 @@ module coordinate_conversions_mod
         select case(grid_num)
                     
             case(1)
-                xcart = 1.0_dp/D
-                ycart = X/D
-                zcart = Y/D
+                xcart = R/D
+                ycart = R*X/D
+                zcart = R*Y/D
 
             case(2)
-                xcart = -X/D
-                ycart = 1.0_dp/D
-                zcart = Y/D
+                xcart = -R*X/D
+                ycart = R/D
+                zcart = R*Y/D
 
             case(3)
-                xcart = -1.0_dp/D
-                ycart = -X/D
-                zcart = Y/D
+                xcart = -R/D
+                ycart = -R*X/D
+                zcart = R*Y/D
 
             case(4)
-                xcart = X/D
-                ycart = -1.0_dp/D
-                zcart = Y/D
+                xcart = R*X/D
+                ycart = -R/D
+                zcart = R*Y/D
 
             case(5)
-                xcart = -Y/D
-                ycart = X/D
-                zcart = 1.0_dp/D
+                xcart = -R*Y/D
+                ycart = R*X/D
+                zcart = R/D
 
             case(6)
-                xcart = Y/D
-                ycart = X/D
-                zcart = -1.0_dp/D
+                xcart = R*Y/D
+                ycart = R*X/D
+                zcart = -R/D
 
         end select
         
