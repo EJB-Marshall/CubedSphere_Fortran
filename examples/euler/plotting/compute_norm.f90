@@ -11,26 +11,10 @@ program read_hdf5
     real(dp), allocatable :: ref_soln_array(:,:,:,:,:), ref_soln_restricted(:,:,:,:,:)
     real(dp), allocatable :: tmp_restricted(:,:,:,:,:)
     real(dp), allocatable :: soln_array(:,:,:,:,:), coordinates_x(:,:), coordinates_y(:,:)
-    real(dp) :: dx
+    real(dp) :: dx, R, R_tmp
     real(dp), allocatable :: norm_array(:,:,:), norm_tmp(:,:)
     integer :: t_dim, N_var, N_fine, N_coarse, unit
     character(len=64) :: ref_file(1), filenames(3), file_tmp
-
-
-    !######################################################
-    !#
-    !# To do:
-    !#  
-    !# 1. Figure appropriate way to store data from multiple runs
-    !#    to compute error terms
-    !#  
-    !# 2. Implement restriction/averaging operator so we can compute errors
-    !#
-    !# 3. Implement discrete L2 norm functions ||f|| = (∑ ∑ dx^2*f_{i,j}^{2}*sqrt(h))^{1/2}
-    !#
-    !# 4. Save error norms to new hdf files
-    !#
-    !########################################################
 
     call h5open_f(error)
 
@@ -83,9 +67,6 @@ program read_hdf5
             N_var = dims_soln(3)
         end if
 
-        
-
-
         ! Read the dataset
         call h5dread_f(dset_id, H5T_NATIVE_DOUBLE, ref_soln_array(p,:,:,:,:), dims_soln, error)
         if (error < 0) print *, "Error reading dataset"
@@ -95,8 +76,23 @@ program read_hdf5
     
     end do
 
+    !---------------------------------
+    ! Load reference radius
+    !---------------------------------
+
+    call h5dopen_f(file_id, "Radius", dset_id, error)
+    if (error < 0) print *, "Error opening dataset"
+
+    ! Read the dataset
+    call h5dread_f(dset_id, H5T_NATIVE_DOUBLE, R, [1_8], error)
+    if (error < 0) print *, "Error reading dataset"
+
+    call h5dclose_f(dset_id, error)
+
+
     print *, "Reference solution loaded"
     print *, " "
+
 
     ! Close file
     call h5fclose_f(file_id, error)
@@ -179,6 +175,28 @@ program read_hdf5
 
         call h5dclose_f(dset_id, error)
         call h5sclose_f(space_id, error)
+
+
+        !---------------------------------
+        ! Check radius size matches ref
+        !---------------------------------
+
+        call h5dopen_f(file_id, "Radius", dset_id, error)
+        if (error < 0) print *, "Error opening dataset"
+
+        ! Read the dataset
+        call h5dread_f(dset_id, H5T_NATIVE_DOUBLE, R_tmp, [1_8], error)
+        if (error < 0) print *, "Error reading dataset"
+
+
+        if (R /= R_tmp) then
+            print *, "Radius does not match reference radius!"
+            print *, "Terminating program..."
+
+            stop
+        end if
+
+        call h5dclose_f(dset_id, error)
 
         !-------------------------------------
         ! Load the patch solution arrays
