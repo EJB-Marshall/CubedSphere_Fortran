@@ -7,10 +7,10 @@ Ngz = 3
 &Sim_Params
 t0 = 0.0
 tend = 10.0
-filename = 'test_cfl.hdf5'
+filename = 'test_radius.hdf5'
 /
 &Aux_Params
-aux1 = 0.3
-aux2 = 0.85
+aux1 = 0.2
+aux2 = 0.9
 aux3 = 0.0
 /

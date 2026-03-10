@@ -16,6 +16,8 @@ parser = argparse.ArgumentParser(description=\
 # Parse files
 parser.add_argument('-N', type=int,help=\
 """The number of grid points.""")
+parser.add_argument('-R','-r', type=float, default = 1.0, help=\
+"""The radius of the sphere.""")
 parser.add_argument('-f','-file', help=\
 """The name of the hdf file to be produced.""")
 args = parser.parse_args()
@@ -42,6 +44,7 @@ nml_2 = "&Sim_Params"
 t0 = 0.0
 tend = 1.0
 filename = args.f
+R = args.R
 
 nml_3 = "&Aux_Params"
 aux1 = 0.0
