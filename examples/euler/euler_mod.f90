@@ -10,7 +10,7 @@ module euler_mod
 
     type, extends(pde_system) :: euler
     real(dp) :: K ! Fluid sound speed
-    real(dp) :: sigma ! Expansion paramete
+    real(dp) :: sigma ! Expansion parameter
     real(dp), allocatable :: X_Centre(:,:), Y_Centre(:,:), X_Bdy(:,:), Y_Bdy(:,:)
 
 
@@ -25,6 +25,7 @@ module euler_mod
     procedure :: compute_characteristic_speeds_eta
     procedure :: compute_flux_F1
     procedure :: compute_flux_F2
+    procedure :: compute_entropy
 
 
     end type euler
@@ -53,7 +54,7 @@ module euler_mod
         this%sigma = aux2
 
 
-        ! Initialise certain metric components
+        ! Initialise certain grid expressions
 
         dx = (2.0_dp*pi/4.0_dp)/(real(Nx,dp))
 
@@ -128,7 +129,6 @@ module euler_mod
     subroutine conserved_to_primitive(this,cons,prims)
         implicit none
         class(euler), intent(inout) :: this
-        ! type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: cons(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp) :: T_00, T_02, T_03 ! Contravariant components
@@ -277,7 +277,6 @@ module euler_mod
     subroutine compute_characteristic_speeds_xi(this, t, prims_plus_x, prims_minus_x, char_speed_x)
         implicit none
         class(euler), intent(inout) :: this
-        ! type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
         real(dp), intent(in) :: prims_plus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), prims_minus_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: char_speed_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
@@ -368,7 +367,6 @@ module euler_mod
     subroutine compute_characteristic_speeds_eta(this, t,prims_plus_y, prims_minus_y, char_speed_y)
         implicit none
         class(euler), intent(inout) :: this
-        ! type(grid), intent(in) :: cgrid
         real(dp), intent(in) :: t
         real(dp), intent(in) :: prims_plus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar), prims_minus_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: char_speed_y(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
@@ -708,7 +706,7 @@ module euler_mod
 
 
     !########################################################
-    !# Compute Fluxes
+    !# Compute Sources
     !########################################################
 
     subroutine compute_sources(this,t,prims,sources)
@@ -756,9 +754,6 @@ module euler_mod
                 ! Compute Lorentz Factor
                 Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
 
-                ! det_h = 1.0_dp*(1.0_dp+X**(2.0_dp))**(2.0_dp)*(1+Y**(2.0_dp))**(2.0_dp)/&
-                !                 ((1+X**(2.0_dp)+Y**(2.0_dp))**(3.0_dp))
-
                 ! Compute stress-energy components
                 T_02 = Gamma2*(1.0_dp + this%K)*u2*mu
 
@@ -784,6 +779,60 @@ module euler_mod
         end do
 
     end subroutine compute_sources
+
+
+    !########################################################
+    !# Compute Entropy
+    !########################################################
+
+    subroutine compute_entropy(this,prims)
+        implicit none
+        class(euler), intent(inout) :: this
+        real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
+        real(dp) :: entropy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
+        real(dp) :: mu, u2, u3, Gamma2
+        real(dp) :: X, Y, C, D, delta, C4, D4, delta3
+        real(dp) :: h_22, h_23, h_33, det_h
+        integer :: i, j
+
+
+        do j = 1-Ngz, Ny+Ngz
+            do i = 1-Ngz, Nx+Ngz
+
+                mu = prims(i,j,1)
+                u2 = prims(i,j,2)
+                u3 = prims(i,j,3)
+
+
+                ! Define X,Y coordinate expressions
+                X = this%X_Centre(i,j)
+                Y = this%Y_Centre(i,j)
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C4 = C*C*C*C
+                D4 = D*D*D*D
+                delta3 = delta*delta*delta
+
+                ! Metric covariant components (r=1)
+                h_22 = (D*D*C4)/(delta*delta)
+                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = (C*C*D4)/(delta*delta)
+
+                ! Compute Lorentz Factor
+                Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
+
+                ! Metric determinant
+                det_h = 1.0_dp*(C4*D4)/(delta3)
+
+                ! Compute the entropy
+                entropy(i,j) = sqrt(Gamma2)*mu**(1.0_dp/(1.0_dp + this%K))*sqrt(det_h)
+
+            end do
+        end do
+
+
+    end subroutine compute_entropy
 
 
     !########################################################
