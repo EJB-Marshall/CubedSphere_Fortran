@@ -10,7 +10,7 @@ module compute_norms_mod
     !# at a *single* timestep across all patches
     !#
     !#
-    !# These are currently designed with systems which only evovle scalars
+    !# These are currently designed with systems which only evolve scalars
     !# and vectors - would need to be modified to include tensors
     !######################################################################
 

@@ -28,7 +28,7 @@ module diff_op_mod
         !     du(1,i) = (u(1,i-2) - 8.0_dp*u(1,i-1) + 8.0_dp*u(1,i+1) - u(1, i+2))/(12.0_dp*dx)
         ! end do
 
-        ! du(:,:) = 0.0_dp
+        du(:,:) = 0.0_dp
 
         du(1:Nx,:) = (u(-1:Nx-2,:) - 8.0_dp*u(0:Nx-1,:) + 8.0_dp*u(2:Nx+1,:) - u(3:Nx+2,:))/(12.0_dp*dx)
 
