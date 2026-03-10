@@ -1,7 +1,7 @@
 module hdf5_IO_mod
     use real_type_mod, only: dp
     use patch_mod
-    use read_parameters_mod, only: aux1, aux2, aux3
+    use read_parameters_mod, only: aux1, aux2, aux3, R
     use hdf5
     implicit none
 
@@ -34,6 +34,7 @@ module hdf5_IO_mod
         integer(hid_t) :: soln_dspace_id, coord_dspace_id, coord_dset_id, time_dspace
         integer(hid_t) :: comp_grid_dspace_id, comp_grid_dset_id
         integer(hid_t) :: aux_dspace_id, aux_dset_id
+        integer(hid_t) :: radius_dspace_id, radius_dset_id
         character(len=256) :: folder
         character(len=64) :: patch_name
         real(dp) :: aux(3)
@@ -157,6 +158,25 @@ module hdf5_IO_mod
 
 
         !##################################################
+        !# Store Radius
+        !##################################################
+
+        ! Create dataspace for radius
+        call h5screate_simple_f(1, (/ 1_8 /), radius_dspace_id, error)
+        
+        ! Create radius dataset 
+        call h5dcreate_f(file_id, "Radius", H5T_NATIVE_DOUBLE, radius_dspace_id, &
+                        radius_dset_id, error)
+        
+        ! Write radius
+        call h5dwrite_f(radius_dset_id, H5T_NATIVE_DOUBLE, R, (/ 1_8 /), error)
+        
+        ! Close datasets
+        call h5dclose_f(radius_dset_id, error)
+        call h5sclose_f(radius_dspace_id, error)
+
+
+        !##################################################
         !# Store Auxiliary Parameters
         !##################################################
         ! Create vector with auxiliary quantities
@@ -167,11 +187,11 @@ module hdf5_IO_mod
         ! Create dataspace for aux vector
         call h5screate_simple_f(1, (/ 3_8 /), aux_dspace_id, error)
         
-        ! Create grid dataset (no chunking needed - it's fixed size)
+        ! Create aux dataset 
         call h5dcreate_f(file_id, "Aux", H5T_NATIVE_DOUBLE, aux_dspace_id, &
                         aux_dset_id, error)
         
-        ! Write grid coordinates
+        ! Write aux vector 
         call h5dwrite_f(aux_dset_id, H5T_NATIVE_DOUBLE, aux, (/ 3_8 /), error)
         
         ! Close datasets

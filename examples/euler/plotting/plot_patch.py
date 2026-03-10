@@ -5,7 +5,7 @@ import h5py
 
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/test_cfl.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/test_radius.hdf5', 'r')
 
 # Load solution data
 patch_1 = Output_1['Patch_1/Solution_Array'][:,:,:,:]
@@ -16,6 +16,11 @@ patch_5 = Output_1['Patch_5/Solution_Array'][:,:,:,:]
 patch_6 = Output_1['Patch_6/Solution_Array'][:,:,:,:]
 
 soln = np.array([patch_1,patch_2,patch_3,patch_4,patch_5,patch_6])
+
+# Load radius
+R = Output_1['Radius'][:]
+
+print("The radius is ", R)
 
 ### Load auxiliary variables
 aux = Output_1['Aux'][:]
@@ -39,12 +44,12 @@ delta = 1 + X**(2) + Y**(2)
 C = np.sqrt(1 + X**(2))
 D = np.sqrt(1+ Y**(2))
 # Metric components (r=1)
-h_22 = (D**(2)*C**(4))/(delta**(2))
-h_23 = (-X*Y*C**(2)*D**(2))/(delta**(2))
-h_33 = (C**(2)*D**(4))/(delta**(2))
+h_22 = R**2*(D**(2)*C**(4))/(delta**(2))
+h_23 = R**2*(-X*Y*C**(2)*D**(2))/(delta**(2))
+h_33 = R**2*(C**(2)*D**(4))/(delta**(2))
 
 # Expansion normalised 3-determinant (R=1)
-det_g = (1 + X**2)**2 * (1 + Y**2)**2 / (1 + X**2 + Y**2)**3
+det_g =(R**(4) * (1 + X**2)**2 * (1 + Y**2)**2)/((1 + X**2 + Y**2)**3)
 sqrt_g = np.sqrt(det_g)
 
 
@@ -96,35 +101,35 @@ var = 0
 #------------------------------------------
 
 # Calculate global min and max across all solutions and timesteps
-vmin = soln[:,100,var,:,:].min()
-vmax = soln[:,100,var,:,:].max()
+# vmin = soln[:,100,var,:,:].min()
+# vmax = soln[:,100,var,:,:].max()
 
 # vmin = prims[:,100,var,:,:].min()
 # vmax = prims[:,100,var,:,:].max()
 
 # Create contour levels
-levels = np.linspace(vmin, vmax, 50)
+# levels = np.linspace(vmin, vmax, 50)
 
 # Create figure and axis
-fig, ax = plt.subplots()
+# fig, ax = plt.subplots()
 
 j = 0
 for i in range(np.shape(t)[0]):
 
     
     # Clear previous contour collections
-    for coll in ax.collections:
-        coll.remove()
+    # for coll in ax.collections:
+    #     coll.remove()
 
-    # vmin = soln[:,i,var,:,:].min()
-    # vmax = soln[:,i,var,:,:].max()
+    vmin = soln[:,i,var,:,:].min()
+    vmax = soln[:,i,var,:,:].max()
 
     # vmin = prims[:,i,var,:,:].min()
     # vmax = prims[:,i,var,:,:].max()
     
 
     # Create contour levels
-    # levels = np.linspace(vmin, vmax, 30)
+    levels = np.linspace(vmin, vmax, 30)
     # levels = np.linspace(0, 2.5, 30)
     # levels = np.linspace(-1, 1, 30)
 
