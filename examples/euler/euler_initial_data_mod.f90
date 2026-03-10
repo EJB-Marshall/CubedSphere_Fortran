@@ -35,9 +35,9 @@ module euler_initial_data_mod
         phi0 = 0.0_dp*pi/2.0_dp    ! Phi value at centre
         theta0 = pi/2.0_dp         ! Theta value at centre
 
-        xcart0 = sin(theta0)*cos(phi0)
-        ycart0 = sin(theta0)*sin(phi0)
-        zcart0 = cos(theta0)
+        xcart0 = R*sin(theta0)*cos(phi0)
+        ycart0 = R*sin(theta0)*sin(phi0)
+        zcart0 = R*cos(theta0)
 
         ! Height and width parameters for Gaussian
         h = 5.0_dp
@@ -57,9 +57,9 @@ module euler_initial_data_mod
                     ! Compute physical coordinates
                     theta = patches(p)%cgrid%coordinates_theta(i,j)
                     phi = patches(p)%cgrid%coordinates_phi(i,j)
-                    xcart = sin(theta)*cos(phi)
-                    ycart = sin(theta)*sin(phi)
-                    zcart = cos(theta)
+                    xcart = R*sin(theta)*cos(phi)
+                    ycart = R*sin(theta)*sin(phi)
+                    zcart = R*cos(theta)
 
                     ! Define X,Y coordinate expressions
                     X = tan(patches(p)%cgrid%coordinates_x(i,j))
@@ -69,9 +69,9 @@ module euler_initial_data_mod
                     D = sqrt(1.0_dp + Y**(2.0_dp))
 
                     ! Metric components (r=1)
-                    h_22 = (D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
-                    h_23 = (-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
-                    h_33 = (C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+                    h_22 = R**(2)*(D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
+                    h_23 = R**(2)*(-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
+                    h_33 = R**(2)*(C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
                 
                     ! Set initial velocity
                     u2 = 0.0_dp

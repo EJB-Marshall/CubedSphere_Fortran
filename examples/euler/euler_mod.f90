@@ -3,7 +3,7 @@ module euler_mod
     use pde_system_mod
     use grid_mod
     use diff_op_mod
-    use read_parameters_mod, only: Nx, Ny, Ngz, aux1, aux2
+    use read_parameters_mod, only: Nx, Ny, Ngz, aux1, aux2, R
     implicit none
     real(dp), parameter :: pi = acos(-1.0_dp)
 
@@ -102,10 +102,10 @@ module euler_mod
                 C4 = C*C*C*C
                 D4 = D*D*D*D
 
-                ! Metric components (r=1)
-                h_22 = (D*D*C4)/(delta*delta)
-                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
-                h_33 = (C*C*D4)/(delta*delta)
+                ! Metric components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
 
 
                 ! Metric contravariant component
@@ -159,10 +159,10 @@ module euler_mod
                 C4 = C*C*C*C
                 D4 = D*D*D*D
 
-                ! Metric components (r=1)
-                h_22 = (D*D*C4)/(delta*delta)
-                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
-                h_33 = (C*C*D4)/(delta*delta)
+                ! Metric components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
 
 
                 ! Define Q variable
@@ -240,10 +240,10 @@ module euler_mod
                 C4 = C*C*C*C
                 D4 = D*D*D*D
 
-                ! Metric components (r=1)
-                h_22 = (D*D*C4)/(delta*delta)
-                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
-                h_33 = (C*C*D4)/(delta*delta)
+                ! Metric components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
 
                 ! Compute Lorentz factor
                 Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
@@ -312,10 +312,10 @@ module euler_mod
                 C4 = C*C*C*C
                 D4 = D*D*D*D
 
-                ! Metric components (r=1)
-                h_22 = (D*D*C4)/(delta*delta)
-                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
-                h_33 = (C*C*D4)/(delta*delta)
+                ! Metric components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
 
                 ! Metric contravariant component
                 hup_22 = h_33/(-h_23*h_23 + h_22*h_33)
@@ -401,10 +401,10 @@ module euler_mod
                 C4 = C*C*C*C
                 D4 = D*D*D*D
 
-                ! Metric components (r=1)
-                h_22 = (D*D*C4)/(delta*delta)
-                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
-                h_33 = (C*C*D4)/(delta*delta)
+                ! Metric components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
 
                 ! Metric contravariant component
                 hup_33 = h_22/(-h_23*h_23 + h_22*h_33)
@@ -501,12 +501,12 @@ module euler_mod
                 D4 = D*D*D*D
                 delta3 = delta*delta*delta
 
-                ! Metric covariant components (r=1)
-                h_22 = (D*D*C4)/(delta*delta)
-                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
-                h_33 = (C*C*D4)/(delta*delta)
+                ! Metric covariant components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
 
-                det_h = 1.0_dp*(C4*D4)/(delta3)
+                det_h = R**(4)*(C4*D4)/(delta3)
 
                 
                 !Norm of spatial fluid velocity
@@ -593,12 +593,12 @@ module euler_mod
                 D4 = D*D*D*D
                 delta3 = delta*delta*delta
 
-                ! Metric covariant components (r=1)
-                h_22 = (D*D*C4)/(delta*delta)
-                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
-                h_33 = (C*C*D4)/(delta*delta)
+                ! Metric covariant components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
 
-                det_h = 1.0_dp*(C4*D4)/(delta3)
+                det_h = R**(4)*(C4*D4)/(delta3)
 
                 !Norm of spatial fluid velocity
                 unorm_plus = (h_22*u2_plus*u2_plus + 2.0_dp*h_23*u2_plus*u3_plus + h_33*u3_plus*u3_plus)
@@ -746,10 +746,10 @@ module euler_mod
                 C4 = C*C*C*C
                 D4 = D*D*D*D
 
-                ! Metric covariant components (r=1)
-                h_22 = (D*D*C4)/(delta*delta)
-                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
-                h_33 = (C*C*D4)/(delta*delta)
+                ! Metric covariant components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
 
                 ! Compute Lorentz Factor
                 Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
@@ -762,7 +762,7 @@ module euler_mod
                 ! Compute source terms
 
                 sources(i,j,1) = 3.0_dp*this%K*(1.0_dp + this%K)*this%sigma*(Gamma2 - 1.0_dp)*mu &
-                                - (this%sigma*C2*D2*(u2*u2*C2 - 2.0_dp*u2*u3*X*Y &
+                                - (this%sigma*R**(2)*C2*D2*(u2*u2*C2 - 2.0_dp*u2*u3*X*Y &
                                 + u3*u3*D2)*Gamma2*(this%K+1.0_dp)*mu)/(delta2)
 
 
@@ -814,16 +814,16 @@ module euler_mod
                 D4 = D*D*D*D
                 delta3 = delta*delta*delta
 
-                ! Metric covariant components (r=1)
-                h_22 = (D*D*C4)/(delta*delta)
-                h_23 = (-X*Y*C*C*D*D)/(delta*delta)
-                h_33 = (C*C*D4)/(delta*delta)
+                ! Metric covariant components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
 
                 ! Compute Lorentz Factor
                 Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
 
                 ! Metric determinant
-                det_h = 1.0_dp*(C4*D4)/(delta3)
+                det_h = R**(4)*(C4*D4)/(delta3)
 
                 ! Compute the entropy
                 entropy(i,j) = sqrt(Gamma2)*mu**(1.0_dp/(1.0_dp + this%K))*sqrt(det_h)
@@ -914,7 +914,7 @@ module euler_mod
 
 
         ! Integer powers
-        det_h = 1.0_dp*(1.0_dp + this%X_Centre*this%X_Centre)**(2)&
+        det_h = R**(4)*(1.0_dp + this%X_Centre*this%X_Centre)**(2)&
                                 *(1.0_dp + this%Y_Centre*this%Y_Centre)**(2)/&
                                 ((1.0_dp + this%X_Centre*this%X_Centre + this%Y_Centre*this%Y_Centre)**(3))
 
