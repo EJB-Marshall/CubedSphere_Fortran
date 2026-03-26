@@ -371,7 +371,7 @@ module diff_op_mod
                                         + 13.0_dp/12.0_dp*(u(i+2,j,k) - 2.0_dp*u(i+1,j,k) + u(i,j,k))**(2) 
 
 
-                    beta2 = 1.0_dp/4.0_dp*(u(i+2,j,k) -4.0_dp*u(i+2,j,k) + 3.0_dp*u(i+1,j,k))**(2) &
+                    beta2 = 1.0_dp/4.0_dp*(u(i+3,j,k) -4.0_dp*u(i+2,j,k) + 3.0_dp*u(i+1,j,k))**(2) &
                                         + 13.0_dp/12.0_dp*(u(i+3,j,k) - 2.0_dp*u(i+2,j,k) + u(i+1,j,k))**(2) 
 
                                         
@@ -417,7 +417,7 @@ module diff_op_mod
                                         + 13.0_dp/12.0_dp*(u(i,j+2,k) - 2.0_dp*u(i,j+1,k) + u(i,j,k))**(2) 
 
 
-                    beta2 = 1.0_dp/4.0_dp*(u(i,j+2,k) -4.0_dp*u(i,j+2,k) + 3.0_dp*u(i,j+1,k))**(2) &
+                    beta2 = 1.0_dp/4.0_dp*(u(i,j+3,k) -4.0_dp*u(i,j+2,k) + 3.0_dp*u(i,j+1,k))**(2) &
                                         + 13.0_dp/12.0_dp*(u(i,j+3,k) - 2.0_dp*u(i,j+2,k) + u(i,j+1,k))**(2) 
 
                                         
