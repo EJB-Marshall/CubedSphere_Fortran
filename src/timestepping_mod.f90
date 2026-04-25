@@ -69,11 +69,11 @@ module timestepping_mod
         ! y3(:,:,:,:) = 0.0_dp
 
         t0 = patches(1)%tl_current%t
-        !! $omp parallel do default(shared) private(p) schedule(static,1)
+        !$omp parallel do default(shared) private(p) schedule(static,1)
         do p = 1,6
                 y0(p,:,:,:) = patches(p)%tl_current%soln
         end do
-        !! $omp end parallel do
+        !$omp end parallel do
 
         call update_ghost_points(y0) ! Update Boundary Conditions
         call interp_ghost_points(patches,y0) ! Interpolate new boundary data

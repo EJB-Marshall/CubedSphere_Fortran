@@ -5,7 +5,7 @@ import h5py
 
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/test_radius.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/test_norm_save2.hdf5', 'r')
 
 # Load solution data
 patch_1 = Output_1['Patch_1/Solution_Array'][:,:,:,:]
@@ -26,6 +26,11 @@ print("The radius is ", R)
 aux = Output_1['Aux'][:]
 K = aux[0]
 sigma = aux[1]
+
+### Load norms
+l2norm = Output_1['L2_Norm']
+h3_x_norm = Output_1['H3_x_Norm']
+h3_y_norm = Output_1['H3_y_Norm']
 
 ### Load time data and computational coordinates 
 t = Output_1['Time'][:]
@@ -93,7 +98,21 @@ def compute_primitives(soln):
 # Select variable to plot
 #------------------------------------------
 
-var = 0
+var = 1
+
+#-----------------------------------------
+# Plot norms
+#-----------------------------------------
+
+norm_ratio = (h3_x_norm[:,0]**2 + h3_x_norm[:,1]**2 + h3_x_norm[:,2]**2 \
+              + h3_y_norm[:,0]**2 + h3_y_norm[:,1]**2 + h3_y_norm[:,2]**2)/(l2norm[:,0]**2 + l2norm[:,1]**2 + l2norm[:,2]**2)
+plt.plot(t,l2norm[:,var],label='L2 Norm')
+plt.plot(t,h3_x_norm[:,var],label='H3 x Norm')
+plt.plot(t,h3_y_norm[:,var],label='H3 y Norm')
+plt.plot(t,norm_ratio/norm_ratio[0],label='Norm ratio')
+plt.legend()
+plt.yscale('log')
+plt.show()
 
 
 #------------------------------------------
@@ -114,46 +133,46 @@ var = 0
 # fig, ax = plt.subplots()
 
 j = 0
-for i in range(np.shape(t)[0]):
+# for i in range(np.shape(t)[0]):
 
     
-    # Clear previous contour collections
-    # for coll in ax.collections:
-    #     coll.remove()
+#     # Clear previous contour collections
+#     # for coll in ax.collections:
+#     #     coll.remove()
 
-    vmin = soln[:,i,var,:,:].min()
-    vmax = soln[:,i,var,:,:].max()
+#     vmin = soln[:,i,var,:,:].min()
+#     vmax = soln[:,i,var,:,:].max()
 
-    # vmin = prims[:,i,var,:,:].min()
-    # vmax = prims[:,i,var,:,:].max()
+#     # vmin = prims[:,i,var,:,:].min()
+#     # vmax = prims[:,i,var,:,:].max()
     
 
-    # Create contour levels
-    levels = np.linspace(vmin, vmax, 30)
-    # levels = np.linspace(0, 2.5, 30)
-    # levels = np.linspace(-1, 1, 30)
+#     # Create contour levels
+#     # levels = np.linspace(vmin, vmax, 30)
+#     # levels = np.linspace(0, 2.5, 30)
+#     levels = np.linspace(-1, 1, 30)
 
-    # "Conserved" Variables
-    plt.contourf(x_coords.T,y_coords.T,soln[0,i,var,:,:].T, levels=levels)
-    plt.contourf(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,soln[1,i,var,:,:].T, levels=levels)
-    plt.contourf(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,soln[3,i,var,:,:].T, levels=levels)
-    plt.contourf(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,soln[2,i,var,:,:].T, levels=levels)
-    plt.contourf(x_coords.T,y_coords.T+2*y_coords.T[-1,-1],soln[4,i,var,:,:].T, levels=levels)
-    plt.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],soln[5,i,var,:,:].T, levels=levels)
+#     # "Conserved" Variables
+#     plt.contourf(x_coords.T,y_coords.T,soln[0,i,var,:,:].T, levels=levels)
+#     plt.contourf(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,soln[1,i,var,:,:].T, levels=levels)
+#     plt.contourf(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,soln[3,i,var,:,:].T, levels=levels)
+#     plt.contourf(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,soln[2,i,var,:,:].T, levels=levels)
+#     plt.contourf(x_coords.T,y_coords.T+2*y_coords.T[-1,-1],soln[4,i,var,:,:].T, levels=levels)
+#     plt.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],soln[5,i,var,:,:].T, levels=levels)
 
-    # Primitive Variables
-    # plt.contourf(x_coords.T,y_coords.T,prims[0,i,var,:,:].T, levels=levels)
-    # plt.contourf(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,prims[1,i,var,:,:].T, levels=levels)
-    # plt.contourf(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,prims[3,i,var,:,:].T, levels=levels)
-    # plt.contourf(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,prims[2,i,var,:,:].T, levels=levels)
-    # plt.contourf(x_coords.T,y_coords.T+2*y_coords.T[-1,-1],prims[4,i,var,:,:].T, levels=levels)
-    # plt.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],prims[5,i,var,:,:].T, levels=levels)
+#     # Primitive Variables
+#     # plt.contourf(x_coords.T,y_coords.T,prims[0,i,var,:,:].T, levels=levels)
+#     # plt.contourf(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,prims[1,i,var,:,:].T, levels=levels)
+#     # plt.contourf(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,prims[3,i,var,:,:].T, levels=levels)
+#     # plt.contourf(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,prims[2,i,var,:,:].T, levels=levels)
+#     # plt.contourf(x_coords.T,y_coords.T+2*y_coords.T[-1,-1],prims[4,i,var,:,:].T, levels=levels)
+#     # plt.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],prims[5,i,var,:,:].T, levels=levels)
 
-    plt.title("t = " +str(t[i]))
-    plt.draw()
-    plt.pause(0.01)
-    plt.cla()
-    plt.clf()
+#     plt.title("t = " +str(t[i]))
+#     plt.draw()
+#     plt.pause(0.01)
+#     plt.cla()
+#     plt.clf()
 
 
 

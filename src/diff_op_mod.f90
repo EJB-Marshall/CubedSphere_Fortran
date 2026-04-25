@@ -35,6 +35,47 @@ module diff_op_mod
     
     end subroutine FD_C4
 
+    !---------------------------------------------------------------------------------------------
+    ! Warning: This routine is currently only set up to compute norms in the Euler equations module!
+    !---------------------------------------------------------------------------------------------
+    subroutine FD3_C4(dx,Nx,Ngz,dir,u,du) 
+        ! Inputs:            
+        ! dx - The spatial step size, real(dp)
+        ! Nx - The number of grid points, integer
+        ! Ngz - The number of ghost points, integer
+        ! dir - The coordinate direction to differentiate along 1 - x, 2 -y
+        ! u - The function to be differentiated, real(dp) dimension(1,1-Ngz:Nx+Ngz)
+        ! Output:
+        ! du - The derivative, real(dp) dimension(1,1-Ngz:Nx+Ngz)
+        implicit none
+        real(dp), intent(in) :: dx 
+        integer, intent(in) :: Nx, Ngz, dir 
+        real(dp), intent(in) :: u(6,1-Ngz:Nx+Ngz,1-Ngz:Nx+Ngz,3)
+        real(dp), intent(out) :: du(6,1-Ngz:Nx+Ngz,1-Ngz:Nx+Ngz,3)
+        integer :: p
+
+        ! do i = 1, Nx
+        !     du(1,i) = (u(1,i-2) - 8.0_dp*u(1,i-1) + 8.0_dp*u(1,i+1) - u(1, i+2))/(12.0_dp*dx)
+        ! end do
+
+        du(:,:,:,:) = 0.0_dp
+
+        if (dir == 1) then
+            do p = 1,6
+                du(p,1:Nx,:,:) = ((1.0_dp)/(8.0_dp)*u(p,-2:Nx-3,:,:) - u(p,-1:Nx-2,:,:) + (13.0_dp)/(8.0_dp)*u(p,0:Nx-1,:,:) - (13.0_dp)/(8.0_dp)*u(p,2:Nx+1,:,:) &
+                                + 1.0_dp*u(p,3:Nx+2,:,:) - (1.0_dp)/(8.0_dp)*u(p,4:Nx+3,:,:))/(dx**(3))
+            end do
+
+        elseif (dir == 2) then
+            do p = 1,6
+                du(p,:,1:Nx,:) = ((1.0_dp)/(8.0_dp)*u(p,:,-2:Nx-3,:) - u(p,:,-1:Nx-2,:) + (13.0_dp)/(8.0_dp)*u(p,:,0:Nx-1,:) - (13.0_dp)/(8.0_dp)*u(p,:,2:Nx+1,:) &
+                                + 1.0_dp*u(p,:,3:Nx+2,:) - (1.0_dp)/(8.0_dp)*u(p,:,4:Nx+3,:))/(dx**(3))
+            end do
+        end if
+
+    
+    end subroutine FD3_C4
+
 
     !############################################
     !# Polynomial Reconstruction Operators
@@ -320,8 +361,8 @@ module diff_op_mod
         real(dp) :: alpha0, alpha1, alpha2, alphasum
 
         real(dp) :: beta0, beta1, beta2
-        ! real(dp), parameter :: d0 = 3.0_dp/10.0_dp, d1 = 3.0_dp/5.0_dp, d2 = 1.0_dp/10.0_dp
-        real(dp), parameter :: d0 = 1.0_dp/10.0_dp, d1 = 3.0_dp/5.0_dp, d2 = 3.0_dp/10.0_dp
+        real(dp), parameter :: d0 = 3.0_dp/10.0_dp, d1 = 3.0_dp/5.0_dp, d2 = 1.0_dp/10.0_dp
+        ! real(dp), parameter :: d0 = 1.0_dp/10.0_dp, d1 = 3.0_dp/5.0_dp, d2 = 3.0_dp/10.0_dp
 
         ! Small parameter to avoid division by zero errors
         real(dp), parameter :: eps = 1e-16_dp

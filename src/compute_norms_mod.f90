@@ -65,7 +65,7 @@ module compute_norms_mod
                     ! Compute Norms of Scalar Quantities
                     do k = 1, Nvec_start(1)-1
 
-                        norm(k) = sqrt(patches(p)%cgrid%dx**(2)*soln_array(p,i,j,k)**(2)*sqrt(det_h)) !
+                        norm(k) = norm(k) + patches(p)%cgrid%dx**(2)*soln_array(p,i,j,k)**(2)*sqrt(det_h) !
 
                     end do
 
@@ -79,14 +79,13 @@ module compute_norms_mod
                                 + h_33*soln_array(p,i,j,Nvec_start(1)+1)**(2)
 
 
-                        norm(Nvar - 2*Nvec + k) = sqrt(patches(p)%cgrid%dx**(2)*(vector_norm)**(2)*sqrt(det_h))
+                        norm(Nvar - 2*Nvec + k) = norm(Nvar - 2*Nvec + k) + patches(p)%cgrid%dx**(2)*(vector_norm)**(2)*sqrt(det_h)
 
-                    end do
-
-                    
                     end do
                 end do
             end do
+        end do
+        norm = sqrt(norm)
 
     end subroutine compute_l2_norm
 
@@ -138,7 +137,7 @@ module compute_norms_mod
                     ! Compute Norms of Scalar Quantities
                     do k = 1, Nvec_start(1)-1
 
-                        norm(k) = patches(p)%cgrid%dx**(2)*abs(soln_array(p,i,j,k))*sqrt(det_h) !
+                        norm(k) = norm(k) + patches(p)%cgrid%dx**(2)*abs(soln_array(p,i,j,k))*sqrt(det_h) !
 
                     end do
 
@@ -152,7 +151,7 @@ module compute_norms_mod
                                 + h_33*soln_array(p,i,j,Nvec_start(1)+1)**(2)
 
 
-                        norm(Nvar - 2*Nvec + k) = patches(p)%cgrid%dx**(2)*abs(vector_norm)*sqrt(det_h)
+                        norm(Nvar - 2*Nvec + k) = norm(Nvar - 2*Nvec + k) + patches(p)%cgrid%dx**(2)*abs(vector_norm)*sqrt(det_h)
 
                     end do
                     end do
@@ -161,77 +160,92 @@ module compute_norms_mod
 
     end subroutine compute_l1_norm
 
+    !---------------------------------------------------------------------------------
+    ! Compute norm on each patch individually, then take maximum over all patches
+    !---------------------------------------------------------------------------------
 
-
-
-    ! subroutine compute_Hk_norm(patches,soln_array,norm)
-    !     implicit none
-    !     type(patch), intent(in) :: patches(6)
-    !     real(dp), intent(in) :: soln_array(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
-    !     real(dp), allocatable, intent(out) :: norm(:)
-    !     real(dp) :: X, Y, D, C, delta ! Coordinate expressions
-    !     real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
-    !     real(dp) :: det_h ! 3-determinant
-    !     real(dp) :: vector_norm
-    !     integer :: i, j, p, k
-    !     integer :: Nvar, Nvec
-    !     integer, allocatable :: Nvec_start(:)
+    subroutine compute_l2_norm_max(patches,soln_array,norm_max)
+        implicit none
+        type(patch), intent(in) :: patches(6)
+        real(dp), intent(in) :: soln_array(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
+        real(dp), allocatable, intent(out) :: norm_max(:)
+        real(dp), allocatable :: norm(:)
+        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
+        real(dp) :: det_h ! 3-determinant
+        real(dp) :: vector_norm
+        integer :: i, j, p, k
+        integer :: Nvar, Nvec
+        integer, allocatable :: Nvec_start(:)
 
         
-    !     Nvar = patches(1)%system%Nvar
-    !     ! Nvec = patches(1)%system%Nvec
-    !     ! allocate(Nvec_start(Nvec))
-    !     ! Nvec_start = patches(1)%system%Nvec_start
+        Nvar = patches(1)%system%Nvar
+        Nvec = patches(1)%system%Nvec
+        allocate(Nvec_start(Nvec))
+        Nvec_start = patches(1)%system%Nvec_start
         
 
-    !     ! ! Allocate size of norm vector
-    !     ! allocate(norm(Nvar-Nvec))
+        ! Allocate size of norm vector
+        allocate(norm(Nvar))
+        allocate(norm_max(Nvar))
 
-    !     ! norm = 0.0_dp
-    !     ! do p = 1,6
-    !     !     do j = 1,Ny
-    !     !         do i = 1,Nx
+        norm_max = 0.0_dp       
+        do p = 1,6
+            norm = 0.0_dp
+            do j = 1,Ny
+                do i = 1,Nx
+                    ! All the repeated computations of coordinate and metric quantities 
+                    ! is needless - should construct all of these expressions *once* when
+                    ! initialising the patch structure and never compute them again...
+
+                    ! Define X,Y coordinate expressions
+                    X = tan(patches(p)%cgrid%coordinates_x(i,j)) 
+                    Y = tan(patches(p)%cgrid%coordinates_y(i,j)) ! Need the y coordinate at cell boundaries 
+                    delta = 1.0_dp +X*X + Y*Y
+                    C = sqrt(1.0_dp + X*X)
+                    D = sqrt(1.0_dp + Y*Y)
+
+                    ! Metric covariant components (r=1)
+                    h_22 = (D**(2)*C**(4))/(delta**(2))
+                    h_23 = (-X*Y*C**(2)*D**(2))/(delta**(2))
+                    h_33 = (C**(2)*D**(4))/(delta**(2))
+                    det_h = 1.0_dp*(C**(4)*D**(4))/((delta)**(3))
+
+                    ! Compute L2 norm of each component
+                    do k = 1, Nvar
+
+                        norm(k) = norm(k) + patches(p)%cgrid%dx**(2)*soln_array(p,i,j,k)**(2)*sqrt(det_h) !
+
+                    end do
+
+                    ! Compute Norms of Scalar Quantities
+                    ! do k = 1, Nvec_start(1)-1
+
+                    !     norm(k) = norm(k) +sqrt(patches(p)%cgrid%dx**(2)*soln_array(p,i,j,k)**(2)*sqrt(det_h)) !
+
+                    ! end do
 
 
-    !     !             ! Define X,Y coordinate expressions
-    !     !             X = tan(patches(p)%cgrid%coordinates_x(i,j)) 
-    !     !             Y = tan(patches(p)%cgrid%coordinates_y(i,j)) ! Need the y coordinate at cell boundaries 
-    !     !             delta = 1.0_dp +X*X + Y*Y
-    !     !             C = sqrt(1.0_dp + X*X)
-    !     !             D = sqrt(1.0_dp + Y*Y)
+                    ! Compute Metric Norm for vectors, then discrete norm of that scalar
+                    ! do k = 1, Nvec
 
-    !     !             ! Metric covariant components (r=1)
-    !     !             h_22 = (D**(2)*C**(4))/(delta**(2))
-    !     !             h_23 = (-X*Y*C**(2)*D**(2))/(delta**(2))
-    !     !             h_33 = (C**(2)*D**(4))/(delta**(2))
-    !     !             det_h = 1.0_dp*(C**(4)*D**(4))/((delta)**(3))
+                    !     ! Compute h_{AB}T^{0A}T^{0B}
+                    !     vector_norm = h_22*soln_array(p,i,j,Nvec_start(1))**(2) &
+                    !             + h_23*soln_array(p,i,j,Nvec_start(1))*soln_array(p,i,j,Nvec_start(1)+1) &
+                    !             + h_33*soln_array(p,i,j,Nvec_start(1)+1)**(2)
 
 
-    !     !             ! Compute Norms of Scalar Quantities
-    !     !             do k = 1, Nvec_start(1)-1
+                    !     norm(Nvar - 2*Nvec + k) = norm(Nvar - 2*Nvec + k) + patches(p)%cgrid%dx**(2)*(vector_norm)**(2)*sqrt(det_h)
 
-    !     !                 norm(k) = patches(p)%cgrid%dx**(2)*abs(soln_array(p,i,j,k))*sqrt(det_h) !
+                    ! end do
 
-    !     !             end do
+                    
+                    end do
+                end do
+                norm_max = max(norm_max,sqrt(norm))
+            end do
 
-
-    !     !             ! Compute Metric Norm for vectors, then discrete norm of that scalar
-    !     !             do k = 1, Nvec
-
-    !     !                 ! Compute h_{AB}T^{0A}T^{0B}
-    !     !                 vector_norm = h_22*soln_array(p,i,j,Nvec_start(1))**(2) &
-    !     !                         + h_23*soln_array(p,i,j,Nvec_start(1))*soln_array(p,i,j,Nvec_start(1)+1) &
-    !     !                         + h_33*soln_array(p,i,j,Nvec_start(1)+1)**(2)
-
-
-    !     !                 norm(Nvar - 2*Nvec + k) = patches(p)%cgrid%dx**(2)*abs(vector_norm)*sqrt(det_h)
-
-    !     !             end do
-    !     !             end do
-    !     !         end do
-    !     !     end do
-
-    ! end subroutine compute_Hk_norm
+    end subroutine compute_l2_norm_max
 
 
 end module compute_norms_mod

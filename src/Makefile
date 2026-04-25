@@ -69,7 +69,7 @@ boundary_data_mod.o: real_type_mod.o grid_mod.o patch_mod.o read_parameters_mod.
 interp_boundary_mod.o: real_type_mod.o patch_mod.o grid_mod.o read_parameters_mod.o coordinate_conversions_mod.o 
 jacobian_mod.o: real_type_mod.o patch_mod.o read_parameters_mod.o coordinate_conversions_mod.o 
 timestepping_mod.o: real_type_mod.o read_parameters_mod.o boundary_data_mod.o interp_boundary_mod.o patch_mod.o 
-simulation_mod.o: real_type_mod.o patch_mod.o timestepping_mod.o hdf5_IO_mod.o
+simulation_mod.o: real_type_mod.o patch_mod.o timestepping_mod.o hdf5_IO_mod.o diff_op_mod.o
 hdf5_IO_mod.o: real_type_mod.o patch_mod.o 
 cubed_sphere_mod.o: real_type_mod.o grid_mod.o patch_mod.o coordinate_conversions_mod.o
 

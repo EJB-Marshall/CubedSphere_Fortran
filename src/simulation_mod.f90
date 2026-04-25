@@ -3,6 +3,8 @@ module simulation_mod
     use patch_mod
     use timestepping_mod, only: rk4, rk3, initialise_rk_arrays
     use hdf5_IO_mod
+    use compute_norms_mod
+    use diff_op_mod, only: FD3_C4
     implicit none
 
     ! public
@@ -29,19 +31,23 @@ module simulation_mod
     subroutine evolve_system(this)
         implicit none
         class(simulation), intent(inout) :: this
-        integer :: p, Nx, Ny, Nvar 
+        integer :: p, Nx, Ny, Nvar, k 
         real(dp) :: dt, tsave, CS_max
 
         !# File and Storage Buffer Variables
         integer, parameter :: buffer_size = 1000
-        real(dp), allocatable :: solution_buffer(:,:,:,:,:)
-        real(dp) :: time_buffer(buffer_size)
+        real(dp), allocatable :: solution_buffer(:,:,:,:,:), du(:,:,:,:), norm(:)
+        real(dp) :: time_buffer(buffer_size), l2norm_buffer(3,buffer_size), &
+                    h3_x_norm_buffer(3,buffer_size), h3_y_norm_buffer(3,buffer_size)
+        real(dp) :: l2_initial(3), h3_x_initial(3), h3_y_initial(3)
+        real(dp) :: H3_ratio, norm_ratio
         integer :: buffer_index = 0
         integer :: steps, step_count
 
 
         Nx = this%patches(1)%cgrid%Nx
         Ny = this%patches(1)%cgrid%Ny
+        Ngz = this%patches(1)%cgrid%Ngz
         Nvar = this%patches(1)%system%Nvar
 
         !-----------------------------
@@ -50,14 +56,30 @@ module simulation_mod
 
         ! Allocate buffer and save initial data
         allocate(solution_buffer(6, Nx, Ny, Nvar, buffer_size))
+        allocate(du(6, 1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz, Nvar)) ! Allocate temproray derivative array
+        allocate(norm(Nvar)) ! Allocate norm array
         buffer_index = 1
         do p = 1,6
             solution_buffer(p,:,:,:, buffer_index) = this%patches(p)%tl_current%soln(1:Nx,1:Ny,:)
         end do 
 
+        ! Compute norms
+        call compute_l2_norm_max(this%patches,solution_buffer(:,:,:,:,buffer_index),norm)
+        l2norm_buffer(:,buffer_index) = norm
+        l2_initial = norm
+
+        call FD3_C4(this%patches(1)%cgrid%dx,Nx,Ngz,1,solution_buffer(:,:,:,:,buffer_index),du)
+        call compute_l2_norm_max(this%patches,du,norm)
+        h3_x_norm_buffer(:,buffer_index) = norm
+        h3_x_initial = norm
+
+        call FD3_C4(this%patches(1)%cgrid%dx,Nx,Ngz,2,solution_buffer(:,:,:,:,buffer_index),du)
+        call compute_l2_norm_max(this%patches,du,norm)
+        h3_y_norm_buffer(:,buffer_index) = norm
+        h3_y_initial = norm
+
 
         ! Adjust how frequently we save data
-
         tsave = 0.01_dp ! Save every tsave increments of coordinate time
 
         ! step_count = 10 ! Save every step_count amount of time steps
@@ -112,7 +134,7 @@ module simulation_mod
 
 
             ! Update solution using Runge Kutta routine
-            call rk3(this%patches,dt)
+            call rk4(this%patches,dt)
 
 
             ! Update time after a single timestep
@@ -159,10 +181,95 @@ module simulation_mod
                 ! print *, "t is", this%t0
                 ! print *, "dt is", dt
                 ! print *, " "
+
+                !---------------------------------
+                !Compute norms, update buffers
+                !---------------------------------
+                call compute_l2_norm_max(this%patches,solution_buffer(:,:,:,:,buffer_index),norm)
+                l2norm_buffer(:,buffer_index) = norm
+                l2_initial = norm
+
+                call FD3_C4(this%patches(1)%cgrid%dx,Nx,Ngz,1,solution_buffer(:,:,:,:,buffer_index),du)
+                ! print *, du
+                call compute_l2_norm_max(this%patches,du,norm)
+                h3_x_norm_buffer(:,buffer_index) = norm
+                h3_x_initial = norm
+
+                call FD3_C4(this%patches(1)%cgrid%dx,Nx,Ngz,2,solution_buffer(:,:,:,:,buffer_index),du)
+                call compute_l2_norm_max(this%patches,du,norm)
+                h3_y_norm_buffer(:,buffer_index) = norm
+                h3_y_initial = norm
+
+
+                ! If norms ratios pass threshold, end simulation
+                ! H3_ratio = (h3_x_norm_buffer(1,buffer_index)**(2) + h3norm_buffer(2,buffer_index)**(2))/((h3_initial(1)**(2) + h3_initial(2)**(2)))
+                norm_ratio = ((h3_x_norm_buffer(1,buffer_index)**(2) + h3_x_norm_buffer(2,buffer_index)**(2)+ h3_x_norm_buffer(3,buffer_index)**(2) &
+                                + h3_y_norm_buffer(1,buffer_index)**(2) + h3_y_norm_buffer(2,buffer_index)**(2)+ h3_y_norm_buffer(3,buffer_index)**(2))/(l2norm_buffer(1,buffer_index)**(2) + l2norm_buffer(2,buffer_index)**(2)))/&
+                            ((h3_x_initial(1)**(2) + h3_x_initial(2)**(2) + h3_x_initial(3)**(2)+ h3_y_initial(1)**(2) + h3_y_initial(2)**(2) + h3_y_initial(3)**(2))/(l2_initial(1)**(2) + l2_initial(2)**(2)))
+                
+
+                ! Save parameter values and outcome to csv file            
+                ! if ((norm_ratio >= 1e6_dp) .and. (H3_ratio <= 1e-7_dp)) then
+
+                !     print *, "Ambiguous norm ratios"
+                !     print *, "Ending simulation...."
+
+                !     outcome = -1 ! outcome = -1 for ambiguous evolution
+                !     open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                !         action="write", position="append")
+                !     write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                !             Nx, aux1, aux2, aux3, outcome
+
+                !     close(10)
+                !     exit
+
+                ! else if (norm_ratio >= 1e6_dp) then
+
+                !     print *, "Shock threshold met"
+                !     outcome = 1 ! outcome = 1 for shock
+                !     open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                !         action="write", position="append")
+                !     write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                !             Nx, aux1, aux2, aux3, outcome
+
+                !     close(10)
+                !     exit
+
+                ! else if (H3_ratio <= 1e-7_dp) then
+
+                !     print *, "Stability threshold met"
+                !     outcome = 2 ! outcome = 2 for stability
+                !     open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                !         action="write", position="append")
+                !     write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                !             Nx, aux1, aux2, aux3, outcome
+
+                !     close(10)
+                !     exit
+
+                ! end if
+
+
+                ! End simulation after 2.5 hours of computing time
+                ! call system_clock(end)
+                ! if (real(end - beginning)/real(rate) > 9000.0_dp) then
+                !     print *, "Computing time exceeded without outcome"
+                !     print *, "Ending simulation...."
+
+                !     outcome = 0 ! outcome = 0 for time out
+                !     open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                !         action="write", position="append")
+                !     write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                !             Nx, aux1, aux2, aux3, outcome
+
+                !     close(10)
+                !     exit
+
+                ! end if
                 
                 ! Save buffer array to file when full
                 if (buffer_index == buffer_size) then
-                    call write_to_hdf(solution_buffer,time_buffer,buffer_index,Nx,Ny,Nvar)
+                    call write_to_hdf(solution_buffer,time_buffer,l2norm_buffer,h3_x_norm_buffer,h3_y_norm_buffer,buffer_index,Nx,Ny,Nvar)
                     buffer_index = 0
                 end if
                 
@@ -173,7 +280,7 @@ module simulation_mod
 
         ! Save any remaining data in buffer array
         if (buffer_index > 0) then
-            call write_to_hdf(solution_buffer,time_buffer,buffer_index,Nx,Ny,Nvar)
+            call write_to_hdf(solution_buffer,time_buffer,l2norm_buffer,h3_x_norm_buffer,h3_y_norm_buffer,buffer_index,Nx,Ny,Nvar)
         end if
 
         ! Close HDF file
