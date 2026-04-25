@@ -284,29 +284,29 @@ module hdf5_IO_mod
         !# Write Solution Data
         !###########################
 
-        new_dims_soln  = (/ int(Nx,8), int(Ny,8), int(Nvar,8), int(nt_written + buffer_count,8) /) ! Append new data after the last set of buffered timesteps
-        start_soln  = (/ 0_8, 0_8, 0_8,  int(nt_written,8) /)         
-        count_soln  = (/ int(Nx,8), int(Ny,8), int(Nvar,8), int(buffer_count,8) /)
+        ! new_dims_soln  = (/ int(Nx,8), int(Ny,8), int(Nvar,8), int(nt_written + buffer_count,8) /) ! Append new data after the last set of buffered timesteps
+        ! start_soln  = (/ 0_8, 0_8, 0_8,  int(nt_written,8) /)         
+        ! count_soln  = (/ int(Nx,8), int(Ny,8), int(Nvar,8), int(buffer_count,8) /)
         
-        ! Memory space must match buffer shape
-        call h5screate_simple_f(4, count_soln, memspace_soln, error)
+        ! ! Memory space must match buffer shape
+        ! call h5screate_simple_f(4, count_soln, memspace_soln, error)
 
-        do p = 1, 6
-            ! Extend dataset
-            call h5dset_extent_f(soln_dset_ids(p), new_dims_soln, error)
+        ! do p = 1, 6
+        !     ! Extend dataset
+        !     call h5dset_extent_f(soln_dset_ids(p), new_dims_soln, error)
 
-            ! Select region in file
-            call h5dget_space_f(soln_dset_ids(p), filespace_soln, error)
-            call h5sselect_hyperslab_f(filespace_soln, H5S_SELECT_SET_F, start_soln, count_soln, error)
+        !     ! Select region in file
+        !     call h5dget_space_f(soln_dset_ids(p), filespace_soln, error)
+        !     call h5sselect_hyperslab_f(filespace_soln, H5S_SELECT_SET_F, start_soln, count_soln, error)
 
-            ! Write the whole (Nx, buffer_count) block
-            call h5dwrite_f(soln_dset_ids(p), H5T_NATIVE_DOUBLE, soln_buffer(p,:,:,:,1:buffer_count), &
-                            count_soln, error, memspace_soln, filespace_soln)
+        !     ! Write the whole (Nx, buffer_count) block
+        !     call h5dwrite_f(soln_dset_ids(p), H5T_NATIVE_DOUBLE, soln_buffer(p,:,:,:,1:buffer_count), &
+        !                     count_soln, error, memspace_soln, filespace_soln)
 
-            call h5sclose_f(filespace_soln, error)
-        end do
+        !     call h5sclose_f(filespace_soln, error)
+        ! end do
 
-        call h5sclose_f(memspace_soln, error)
+        ! call h5sclose_f(memspace_soln, error)
 
 
         !############################

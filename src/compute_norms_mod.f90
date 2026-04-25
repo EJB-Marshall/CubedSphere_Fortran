@@ -2,6 +2,7 @@ module compute_norms_mod
     use real_type_mod, only: dp
     use read_parameters_mod, only: Nx, Ny, Ngz
     use patch_mod
+    use read_parameters_mod, only: R
 
     !########################################################################
     !#  Compute_norms_mod
@@ -54,11 +55,11 @@ module compute_norms_mod
                     C = sqrt(1.0_dp + X*X)
                     D = sqrt(1.0_dp + Y*Y)
 
-                    ! Metric covariant components (r=1)
-                    h_22 = (D**(2)*C**(4))/(delta**(2))
-                    h_23 = (-X*Y*C**(2)*D**(2))/(delta**(2))
-                    h_33 = (C**(2)*D**(4))/(delta**(2))
-                    det_h = 1.0_dp*(C**(4)*D**(4))/((delta)**(3))
+                    ! Metric covariant components
+                    h_22 = R**2*(D**(2)*C**(4))/(delta**(2))
+                    h_23 = R**2*(-X*Y*C**(2)*D**(2))/(delta**(2))
+                    h_33 = R**2*(C**(2)*D**(4))/(delta**(2))
+                    det_h = R**4*(C**(4)*D**(4))/((delta)**(3))
 
 
 
@@ -127,11 +128,11 @@ module compute_norms_mod
                     C = sqrt(1.0_dp + X*X)
                     D = sqrt(1.0_dp + Y*Y)
 
-                    ! Metric covariant components (r=1)
-                    h_22 = (D**(2)*C**(4))/(delta**(2))
-                    h_23 = (-X*Y*C**(2)*D**(2))/(delta**(2))
-                    h_33 = (C**(2)*D**(4))/(delta**(2))
-                    det_h = 1.0_dp*(C**(4)*D**(4))/((delta)**(3))
+                    ! Metric covariant components 
+                    h_22 = R**2*(D**(2)*C**(4))/(delta**(2))
+                    h_23 = R**2*(-X*Y*C**(2)*D**(2))/(delta**(2))
+                    h_33 = R**2*(C**(2)*D**(4))/(delta**(2))
+                    det_h = R**4*(C**(4)*D**(4))/((delta)**(3))
 
 
                     ! Compute Norms of Scalar Quantities
@@ -167,13 +168,12 @@ module compute_norms_mod
     subroutine compute_l2_norm_max(patches,soln_array,norm_max)
         implicit none
         type(patch), intent(in) :: patches(6)
-        real(dp), intent(in) :: soln_array(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
+        real(dp), intent(in) :: soln_array(6,1:Nx,1:Ny,patches(1)%system%Nvar)
         real(dp), allocatable, intent(out) :: norm_max(:)
         real(dp), allocatable :: norm(:)
         real(dp) :: X, Y, D, C, delta ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
         real(dp) :: det_h ! 3-determinant
-        real(dp) :: vector_norm
         integer :: i, j, p, k
         integer :: Nvar, Nvec
         integer, allocatable :: Nvec_start(:)
@@ -201,20 +201,20 @@ module compute_norms_mod
                     ! Define X,Y coordinate expressions
                     X = tan(patches(p)%cgrid%coordinates_x(i,j)) 
                     Y = tan(patches(p)%cgrid%coordinates_y(i,j)) ! Need the y coordinate at cell boundaries 
-                    delta = 1.0_dp +X*X + Y*Y
+                    delta = 1.0_dp + X*X + Y*Y
                     C = sqrt(1.0_dp + X*X)
                     D = sqrt(1.0_dp + Y*Y)
 
-                    ! Metric covariant components (r=1)
-                    h_22 = (D**(2)*C**(4))/(delta**(2))
-                    h_23 = (-X*Y*C**(2)*D**(2))/(delta**(2))
-                    h_33 = (C**(2)*D**(4))/(delta**(2))
-                    det_h = 1.0_dp*(C**(4)*D**(4))/((delta)**(3))
+                    ! Metric covariant components 
+                    h_22 = R**2*(D**(2)*C**(4))/(delta**(2))
+                    h_23 = R**2*(-X*Y*C**(2)*D**(2))/(delta**(2))
+                    h_33 = R**2*(C**(2)*D**(4))/(delta**(2))
+                    det_h = R**4*(C**(4)*D**(4))/((delta)**(3))
 
                     ! Compute L2 norm of each component
                     do k = 1, Nvar
 
-                        norm(k) = norm(k) + patches(p)%cgrid%dx**(2)*soln_array(p,i,j,k)**(2)*sqrt(det_h) !
+                        norm(k) = norm(k) + patches(p)%cgrid%dx**(2)*soln_array(p,i,j,k)**(2)!*sqrt(det_h) !
 
                     end do
 

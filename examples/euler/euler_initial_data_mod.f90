@@ -40,7 +40,7 @@ module euler_initial_data_mod
         zcart0 = R*cos(theta0)
 
         ! Height and width parameters for Gaussian
-        h = 5.0_dp
+        h = 0.1_dp
         b = 30.0_dp
 
         ! Sound speed parameter (specified from parameters namelist!)

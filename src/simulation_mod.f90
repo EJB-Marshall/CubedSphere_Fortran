@@ -56,7 +56,7 @@ module simulation_mod
 
         ! Allocate buffer and save initial data
         allocate(solution_buffer(6, Nx, Ny, Nvar, buffer_size))
-        allocate(du(6, 1-Ngz:Nx+Ngz, 1-Ngz:Ny+Ngz, Nvar)) ! Allocate temproray derivative array
+        allocate(du(6, 1:Nx, 1:Ny, Nvar)) ! Allocate temproray derivative array
         allocate(norm(Nvar)) ! Allocate norm array
         buffer_index = 1
         do p = 1,6
@@ -68,12 +68,12 @@ module simulation_mod
         l2norm_buffer(:,buffer_index) = norm
         l2_initial = norm
 
-        call FD3_C4(this%patches(1)%cgrid%dx,Nx,Ngz,1,solution_buffer(:,:,:,:,buffer_index),du)
+        call FD3_C4(this%patches(1)%cgrid%dx,Nx,1,solution_buffer(:,:,:,:,buffer_index),du)
         call compute_l2_norm_max(this%patches,du,norm)
         h3_x_norm_buffer(:,buffer_index) = norm
         h3_x_initial = norm
 
-        call FD3_C4(this%patches(1)%cgrid%dx,Nx,Ngz,2,solution_buffer(:,:,:,:,buffer_index),du)
+        call FD3_C4(this%patches(1)%cgrid%dx,Nx,2,solution_buffer(:,:,:,:,buffer_index),du)
         call compute_l2_norm_max(this%patches,du,norm)
         h3_y_norm_buffer(:,buffer_index) = norm
         h3_y_initial = norm
@@ -187,18 +187,14 @@ module simulation_mod
                 !---------------------------------
                 call compute_l2_norm_max(this%patches,solution_buffer(:,:,:,:,buffer_index),norm)
                 l2norm_buffer(:,buffer_index) = norm
-                l2_initial = norm
 
-                call FD3_C4(this%patches(1)%cgrid%dx,Nx,Ngz,1,solution_buffer(:,:,:,:,buffer_index),du)
-                ! print *, du
+                call FD3_C4(this%patches(1)%cgrid%dx,Nx,1,solution_buffer(:,:,:,:,buffer_index),du)
                 call compute_l2_norm_max(this%patches,du,norm)
                 h3_x_norm_buffer(:,buffer_index) = norm
-                h3_x_initial = norm
 
-                call FD3_C4(this%patches(1)%cgrid%dx,Nx,Ngz,2,solution_buffer(:,:,:,:,buffer_index),du)
+                call FD3_C4(this%patches(1)%cgrid%dx,Nx,2,solution_buffer(:,:,:,:,buffer_index),du)
                 call compute_l2_norm_max(this%patches,du,norm)
                 h3_y_norm_buffer(:,buffer_index) = norm
-                h3_y_initial = norm
 
 
                 ! If norms ratios pass threshold, end simulation

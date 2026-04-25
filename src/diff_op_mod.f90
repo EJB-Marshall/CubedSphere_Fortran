@@ -38,7 +38,7 @@ module diff_op_mod
     !---------------------------------------------------------------------------------------------
     ! Warning: This routine is currently only set up to compute norms in the Euler equations module!
     !---------------------------------------------------------------------------------------------
-    subroutine FD3_C4(dx,Nx,Ngz,dir,u,du) 
+    subroutine FD3_C4(dx,Nx,dir,u,du) 
         ! Inputs:            
         ! dx - The spatial step size, real(dp)
         ! Nx - The number of grid points, integer
@@ -49,9 +49,9 @@ module diff_op_mod
         ! du - The derivative, real(dp) dimension(1,1-Ngz:Nx+Ngz)
         implicit none
         real(dp), intent(in) :: dx 
-        integer, intent(in) :: Nx, Ngz, dir 
-        real(dp), intent(in) :: u(6,1-Ngz:Nx+Ngz,1-Ngz:Nx+Ngz,3)
-        real(dp), intent(out) :: du(6,1-Ngz:Nx+Ngz,1-Ngz:Nx+Ngz,3)
+        integer, intent(in) :: Nx, dir 
+        real(dp), intent(in) :: u(6,1:Nx,1:Nx,3)
+        real(dp), intent(out) :: du(6,1:Nx,1:Nx,3)
         integer :: p
 
         ! do i = 1, Nx
@@ -62,14 +62,44 @@ module diff_op_mod
 
         if (dir == 1) then
             do p = 1,6
-                du(p,1:Nx,:,:) = ((1.0_dp)/(8.0_dp)*u(p,-2:Nx-3,:,:) - u(p,-1:Nx-2,:,:) + (13.0_dp)/(8.0_dp)*u(p,0:Nx-1,:,:) - (13.0_dp)/(8.0_dp)*u(p,2:Nx+1,:,:) &
-                                + 1.0_dp*u(p,3:Nx+2,:,:) - (1.0_dp)/(8.0_dp)*u(p,4:Nx+3,:,:))/(dx**(3))
+                du(p,4:Nx-3,:,:) = ((1.0_dp)/(8.0_dp)*u(p,1:Nx-6,:,:) - u(p,2:Nx-5,:,:) + (13.0_dp)/(8.0_dp)*u(p,3:Nx-4,:,:) - (13.0_dp)/(8.0_dp)*u(p,5:Nx-2,:,:) &
+                                + 1.0_dp*u(p,6:Nx-1,:,:) - (1.0_dp)/(8.0_dp)*u(p,7:Nx,:,:))/(dx**(3))
+
+                ! One-sided differences at boundaries
+                du(p,1,:,:) = (-49.0_dp/8.0_dp*u(p,1,:,:) + 29.0_dp*u(p,2,:,:) - 461.0_dp/8.0_dp*u(p,3,:,:) + 62.0_dp*u(p,4,:,:) &
+                                -307.0_dp/8.0_dp*u(p,5,:,:) + 13.0_dp*u(p,6,:,:) - 15.0_dp/8.0_dp*u(p,7,:,:))/(dx**3)
+                du(p,2,:,:) = (-49.0_dp/8.0_dp*u(p,2,:,:) + 29.0_dp*u(p,3,:,:) - 461.0_dp/8.0_dp*u(p,4,:,:) + 62.0_dp*u(p,5,:,:) &
+                                -307.0_dp/8.0_dp*u(p,6,:,:) + 13.0_dp*u(p,7,:,:) - 15.0_dp/8.0_dp*u(p,8,:,:))/(dx**3)
+                du(p,3,:,:) = (-49.0_dp/8.0_dp*u(p,3,:,:) + 29.0_dp*u(p,4,:,:) - 461.0_dp/8.0_dp*u(p,5,:,:) + 62.0_dp*u(p,6,:,:) &
+                                -307.0_dp/8.0_dp*u(p,7,:,:) + 13.0_dp*u(p,8,:,:) - 15.0_dp/8.0_dp*u(p,9,:,:))/(dx**3)
+
+                du(p,Nx-2,:,:) = (49.0_dp/8.0_dp*u(p,Nx-2,:,:) - 29.0_dp*u(p,Nx-3,:,:) + 461.0_dp/8.0_dp*u(p,Nx-4,:,:) - 62.0_dp*u(p,Nx-5,:,:) &
+                                + 307.0_dp/8.0_dp*u(p,Nx-6,:,:) - 13.0_dp*u(p,Nx-7,:,:) + 15.0_dp/8.0_dp*u(p,Nx-8,:,:))/(dx**3)
+                du(p,Nx-1,:,:) = (49.0_dp/8.0_dp*u(p,Nx-1,:,:) - 29.0_dp*u(p,Nx-2,:,:) + 461.0_dp/8.0_dp*u(p,Nx-3,:,:) - 62.0_dp*u(p,Nx-4,:,:) &
+                                + 307.0_dp/8.0_dp*u(p,Nx-5,:,:) - 13.0_dp*u(p,Nx-6,:,:) + 15.0_dp/8.0_dp*u(p,Nx-7,:,:))/(dx**3)
+                du(p,Nx,:,:) = (49.0_dp/8.0_dp*u(p,Nx,:,:) - 29.0_dp*u(p,Nx-1,:,:) + 461.0_dp/8.0_dp*u(p,Nx-2,:,:) - 62.0_dp*u(p,Nx-3,:,:) &
+                                + 307.0_dp/8.0_dp*u(p,Nx-4,:,:) - 13.0_dp*u(p,Nx-5,:,:) + 15.0_dp/8.0_dp*u(p,Nx-6,:,:))/(dx**3)
             end do
 
         elseif (dir == 2) then
             do p = 1,6
-                du(p,:,1:Nx,:) = ((1.0_dp)/(8.0_dp)*u(p,:,-2:Nx-3,:) - u(p,:,-1:Nx-2,:) + (13.0_dp)/(8.0_dp)*u(p,:,0:Nx-1,:) - (13.0_dp)/(8.0_dp)*u(p,:,2:Nx+1,:) &
-                                + 1.0_dp*u(p,:,3:Nx+2,:) - (1.0_dp)/(8.0_dp)*u(p,:,4:Nx+3,:))/(dx**(3))
+                du(p,:,4:Nx-3,:) = ((1.0_dp)/(8.0_dp)*u(p,:,1:Nx-6,:) - u(p,:,2:Nx-5,:) + (13.0_dp)/(8.0_dp)*u(p,:,3:Nx-4,:) - (13.0_dp)/(8.0_dp)*u(p,:,5:Nx-2,:) &
+                                + 1.0_dp*u(p,:,6:Nx-1,:) - (1.0_dp)/(8.0_dp)*u(p,:,7:Nx,:))/(dx**(3))
+
+
+                du(p,:,1,:) = (-49.0_dp/8.0_dp*u(p,:,1,:) + 29.0_dp*u(p,:,2,:) - 461.0_dp/8.0_dp*u(p,:,3,:) + 62.0_dp*u(p,:,4,:) &
+                                -307.0_dp/8.0_dp*u(p,:,5,:) + 13.0_dp*u(p,:,6,:) - 15.0_dp/8.0_dp*u(p,:,7,:))/(dx**3)
+                du(p,:,2,:) = (-49.0_dp/8.0_dp*u(p,:,2,:) + 29.0_dp*u(p,:,3,:) - 461.0_dp/8.0_dp*u(p,:,4,:) + 62.0_dp*u(p,:,5,:) &
+                                -307.0_dp/8.0_dp*u(p,:,6,:) + 13.0_dp*u(p,:,7,:) - 15.0_dp/8.0_dp*u(p,:,8,:))/(dx**3)
+                du(p,:,3,:) = (-49.0_dp/8.0_dp*u(p,:,3,:) + 29.0_dp*u(p,:,4,:) - 461.0_dp/8.0_dp*u(p,:,5,:) + 62.0_dp*u(p,:,6,:) &
+                                -307.0_dp/8.0_dp*u(p,:,7,:) + 13.0_dp*u(p,:,8,:) - 15.0_dp/8.0_dp*u(p,:,9,:))/(dx**3)
+
+                du(p,:,Nx-2,:) = (49.0_dp/8.0_dp*u(p,:,Nx-2,:) - 29.0_dp*u(p,:,Nx-3,:) + 461.0_dp/8.0_dp*u(p,:,Nx-4,:) - 62.0_dp*u(p,:,Nx-5,:) &
+                                + 307.0_dp/8.0_dp*u(p,:,Nx-6,:) - 13.0_dp*u(p,:,Nx-7,:) + 15.0_dp/8.0_dp*u(p,:,Nx-8,:))/(dx**3)
+                du(p,:,Nx-1,:) = (49.0_dp/8.0_dp*u(p,:,Nx-1,:) - 29.0_dp*u(p,:,Nx-2,:) + 461.0_dp/8.0_dp*u(p,:,Nx-3,:) - 62.0_dp*u(p,:,Nx-4,:) &
+                                + 307.0_dp/8.0_dp*u(p,:,Nx-5,:) - 13.0_dp*u(p,:,Nx-6,:) + 15.0_dp/8.0_dp*u(p,:,Nx-7,:))/(dx**3)
+                du(p,:,Nx,:) = (49.0_dp/8.0_dp*u(p,:,Nx,:) - 29.0_dp*u(p,:,Nx-1,:) + 461.0_dp/8.0_dp*u(p,:,Nx-2,:) - 62.0_dp*u(p,:,Nx-3,:) &
+                                + 307.0_dp/8.0_dp*u(p,:,Nx-4,:) - 13.0_dp*u(p,:,Nx-5,:) + 15.0_dp/8.0_dp*u(p,:,Nx-6,:))/(dx**3)
             end do
         end if
 

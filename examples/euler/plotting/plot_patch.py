@@ -93,22 +93,104 @@ def compute_primitives(soln):
 
     return prims
 
-# prims = compute_primitives(soln)
+prims = compute_primitives(soln)
 #------------------------------------------
 # Select variable to plot
 #------------------------------------------
 
 var = 1
 
+print(soln.shape)
+
+#-----------------------------------------
+# Compute norms
+#-----------------------------------------
+def Dx3(f,dx,direc):
+    """ This function calculates the third derivative
+        using 4th order finite difference stencils"""
+    h = dx
+    n = np.shape(f)[0]
+    df = np.zeros(np.shape(f))
+
+
+    if direc == 1:
+        # Interior points
+        df[3:n-3,:] = (1/8*f[0:n-6,:]-1*f[1:n-5,:]+13/8*f[2:n-4,:]\
+                    -13/8*f[4:n-2,:]+1*f[5:n-1,:]-1/8*f[6:n,:])/(h**3)
+        
+        # One-sided difference at boundaries
+        df[0,:] = (-49/8*f[0,:] + 29*f[1,:] - 461/8*f[2,:] + 62*f[3,:] -307/8*f[4,:] + 13*f[5,:] - 15/8*f[6,:])/(h**3)
+        df[1,:] = (-49/8*f[1,:] + 29*f[2,:] - 461/8*f[3,:] + 62*f[4,:] -307/8*f[5,:] + 13*f[6,:] - 15/8*f[7,:])/(h**3)
+        df[2,:] = (-49/8*f[2,:] + 29*f[3,:] - 461/8*f[4,:] + 62*f[5,:] -307/8*f[6,:] + 13*f[7,:] - 15/8*f[8,:])/(h**3)
+
+        df[-1,:] = (49/8*f[-1,:] - 29*f[-2,:] + 461/8*f[-3,:] - 62*f[-4,:] + 307/8*f[-5,:] - 13*f[-6,:] + 15/8*f[-7,:])/(h**3)
+        df[-2,:] = (49/8*f[-2,:] - 29*f[-3,:] + 461/8*f[-4,:] - 62*f[-5,:] + 307/8*f[-6,:] - 13*f[-7,:] + 15/8*f[-8,:])/(h**3)
+        df[-3,:] = (49/8*f[-3,:] - 29*f[-4,:] + 461/8*f[-5,:] - 62*f[-6,:] + 307/8*f[-7,:] - 13*f[-8,:] + 15/8*f[-9,:])/(h**3)
+
+    elif direc == 2:
+        # Interior points
+        df[:,3:n-3] = (1/8*f[:,0:n-6]-1*f[:,1:n-5]+13/8*f[:,2:n-4]\
+                    -13/8*f[:,4:n-2]+1*f[:,5:n-1]-1/8*f[:,6:n])/(h**3)
+        
+        # One-sided difference at boundaries
+        df[:,0] = (-49/8*f[:,0] + 29*f[:,1] - 461/8*f[:,2] + 62*f[:,3] -307/8*f[:,4] + 13*f[:,5] - 15/8*f[:,6])/(h**3)
+        df[:,1] = (-49/8*f[:,1] + 29*f[:,2] - 461/8*f[:,3] + 62*f[:,4] -307/8*f[:,5] + 13*f[:,6] - 15/8*f[:,7])/(h**3)
+        df[:,2] = (-49/8*f[:,2] + 29*f[:,3] - 461/8*f[:,4] + 62*f[:,5] -307/8*f[:,6] + 13*f[:,7] - 15/8*f[:,8])/(h**3)
+
+        df[:,-1] = (49/8*f[:,-1] - 29*f[:,-2] + 461/8*f[:,-3] - 62*f[:,-4] + 307/8*f[:,-5] - 13*f[:,-6] + 15/8*f[:,-7])/(h**3)
+        df[:,-2] = (49/8*f[:,-2] - 29*f[:,-3] + 461/8*f[:,-4] - 62*f[:,-5] + 307/8*f[:,-6] - 13*f[:,-7] + 15/8*f[:,-8])/(h**3)
+        df[:,-3] = (49/8*f[:,-3] - 29*f[:,-4] + 461/8*f[:,-5] - 62*f[:,-6] + 307/8*f[:,-7] - 13*f[:,-8] + 15/8*f[:,-9])/(h**3)
+
+    
+    return df
+
+def computel2norm(f,dx):
+    """This function outputs a vector whose 
+    ith entry is the L2 norm at timestep i"""
+    l2norm = np.zeros_like(f[1,:,1,1])
+    for i in range(0,np.shape(f)[1]):
+        for p in range(6):
+            l2norm_tmp = np.sqrt(dx**2*np.sum(f[p,i,:,:]**2))
+            l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
+    return l2norm
+
+def computeH3xnorm(f,dx):
+    """This function outputs a vector whose 
+    ith entry is the L2 norm at timestep i"""
+    l2norm = np.zeros_like(f[1,:,1,1])
+    for i in range(0,np.shape(f)[1]):
+        for p in range(6):
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,1)**2))
+            l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
+    return l2norm
+
+def computeH3ynorm(f,dx):
+    """This function outputs a vector whose 
+    ith entry is the L2 norm at timestep i"""
+    l2norm = np.zeros_like(f[1,:,1,1])
+    for i in range(0,np.shape(f)[1]):
+        for p in range(6):
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,2)**2))
+            l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
+    return l2norm
+
 #-----------------------------------------
 # Plot norms
 #-----------------------------------------
 
-norm_ratio = (h3_x_norm[:,0]**2 + h3_x_norm[:,1]**2 + h3_x_norm[:,2]**2 \
-              + h3_y_norm[:,0]**2 + h3_y_norm[:,1]**2 + h3_y_norm[:,2]**2)/(l2norm[:,0]**2 + l2norm[:,1]**2 + l2norm[:,2]**2)
-plt.plot(t,l2norm[:,var],label='L2 Norm')
-plt.plot(t,h3_x_norm[:,var],label='H3 x Norm')
-plt.plot(t,h3_y_norm[:,var],label='H3 y Norm')
+l2norm_mu = computel2norm(soln[:,:,var,:,:],dx)
+h3xnorm_mu = computeH3xnorm(soln[:,:,var,:,:],dx)
+h3ynorm_mu = computeH3ynorm(soln[:,:,var,:,:],dx)
+
+h3_sum_x = h3_x_norm[:,0]**2 + h3_x_norm[:,1]**2 + h3_x_norm[:,2]**2
+h3_sum_y = h3_y_norm[:,0]**2 + h3_y_norm[:,1]**2 + h3_y_norm[:,2]**2
+l2_sum = l2norm[:,0]**2 + l2norm[:,1]**2 + l2norm[:,2]**2
+norm_ratio = (h3_sum_x + h3_sum_y)/(l2_sum)
+# plt.plot(t,l2norm_mu[:],label='L2 Norm')
+# plt.plot(t,h3xnorm_mu[:],'x',label='l2 Norm python')
+# plt.plot(t,h3ynorm_mu[:],'x',label='H3 y Norm')
+# plt.plot(t,h3_x_norm[:,var],label='l2 Norm fortran')
+# plt.plot(t,h3_sum_y[:],label='H3 y Norm')
 plt.plot(t,norm_ratio/norm_ratio[0],label='Norm ratio')
 plt.legend()
 plt.yscale('log')
@@ -132,7 +214,7 @@ plt.show()
 # Create figure and axis
 # fig, ax = plt.subplots()
 
-j = 0
+# j = 0
 # for i in range(np.shape(t)[0]):
 
     
@@ -252,16 +334,16 @@ j = 0
 # vmin = soln[:,i,var,:,:].min()
 # vmax = soln[:,i,var,:,:].max()
 # # norm = mpl.colors.Normalize(vmin, vmax)
-# # CS = ax.plot_surface(x_coords.T,y_coords.T,soln[0,i,var,:,:].T, cmap=cm.coolwarm)
-# # ax.plot_surface(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,soln[1,i,var,:,:].T, cmap=cm.coolwarm)
-# # ax.plot_surface(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,soln[3,i,var,:,:].T, cmap=cm.coolwarm)
-# # ax.plot_surface(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,soln[2,i,var,:,:].T, cmap=cm.coolwarm )
-# # ax.plot_surface(x_coords.T,y_coords.T+2*y_coords.T[-1,-1]+dy,soln[4,i,var,:,:].T, cmap=cm.coolwarm )
-# # ax.plot_surface(x_coords.T,y_coords.T-2*y_coords.T[-1,-1]-dy,soln[5,i,var,:,:].T, cmap=cm.coolwarm)
+# CS = ax.plot_surface(x_coords.T,y_coords.T,soln[0,i,var,:,:].T, cmap=cm.coolwarm)
+# ax.plot_surface(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,soln[1,i,var,:,:].T, cmap=cm.coolwarm)
+# ax.plot_surface(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,soln[3,i,var,:,:].T, cmap=cm.coolwarm)
+# ax.plot_surface(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,soln[2,i,var,:,:].T, cmap=cm.coolwarm )
+# ax.plot_surface(x_coords.T,y_coords.T+2*y_coords.T[-1,-1]+dy,soln[4,i,var,:,:].T, cmap=cm.coolwarm )
+# ax.plot_surface(x_coords.T,y_coords.T-2*y_coords.T[-1,-1]-dy,soln[5,i,var,:,:].T, cmap=cm.coolwarm)
 # # CS = ax.plot_surface(x_coords.T,y_coords.T,prims[0,i,var,:,:].T, cmap=cm.coolwarm)
 # # ax.plot_surface(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,prims[1,i,var,:,:].T, cmap=cm.coolwarm)
 # # ax.plot_surface(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,prims[3,i,var,:,:].T, cmap=cm.coolwarm)
-# ax.plot_surface(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,prims[2,i,var,:,:].T, cmap=cm.coolwarm)
+# # ax.plot_surface(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,prims[2,i,var,:,:].T, cmap=cm.coolwarm)
 # # ax.plot_surface(x_coords.T,y_coords.T+2*y_coords.T[-1,-1],prims[4,i,var,:,:].T, cmap=cm.coolwarm )
 # # ax.plot_surface(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],prims[5,i,var,:,:].T, cmap=cm.coolwarm)
 # # plt.colorbar()
