@@ -31,7 +31,7 @@ module simulation_mod
     subroutine evolve_system(this)
         implicit none
         class(simulation), intent(inout) :: this
-        integer :: p, Nx, Ny, Nvar, k 
+        integer :: p, Nx, Ny, Nvar 
         real(dp) :: dt, tsave, CS_max
 
         !# File and Storage Buffer Variables
@@ -40,9 +40,12 @@ module simulation_mod
         real(dp) :: time_buffer(buffer_size), l2norm_buffer(3,buffer_size), &
                     h3_x_norm_buffer(3,buffer_size), h3_y_norm_buffer(3,buffer_size)
         real(dp) :: l2_initial(3), h3_x_initial(3), h3_y_initial(3)
-        real(dp) :: H3_ratio, norm_ratio
+        real(dp) :: norm_ratio
         integer :: buffer_index = 0
         integer :: steps, step_count
+        ! Timing variables
+        integer :: beginning, end
+        real(dp) :: rate
 
 
         Nx = this%patches(1)%cgrid%Nx
@@ -101,8 +104,10 @@ module simulation_mod
         ! Main Evolution Loop
         !-----------------------------
 
-        ! Initialise Runge-Kutta arrays
+        !Timing code
+        call system_clock(beginning, rate)
 
+        ! Initialise Runge-Kutta arrays
         call initialise_rk_arrays(this%patches)
 
         do while (this%t0 < this%tend)
@@ -134,7 +139,7 @@ module simulation_mod
 
 
             ! Update solution using Runge Kutta routine
-            call rk4(this%patches,dt)
+            call rk3(this%patches,dt)
 
 
             ! Update time after a single timestep
@@ -205,61 +210,47 @@ module simulation_mod
                 
 
                 ! Save parameter values and outcome to csv file            
-                ! if ((norm_ratio >= 1e6_dp) .and. (H3_ratio <= 1e-7_dp)) then
+                if (norm_ratio >= 1e6_dp) then
 
-                !     print *, "Ambiguous norm ratios"
-                !     print *, "Ending simulation...."
+                    print *, "Shock threshold met"
+                    ! outcome = 1 ! outcome = 1 for shock
+                    ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                    !     action="write", position="append")
+                    ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                    !         Nx, aux1, aux2, aux3, outcome
 
-                !     outcome = -1 ! outcome = -1 for ambiguous evolution
-                !     open(unit=10, file="parameter_sweep.csv", status="unknown", &
-                !         action="write", position="append")
-                !     write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
-                !             Nx, aux1, aux2, aux3, outcome
+                    close(10)
+                    exit
 
-                !     close(10)
-                !     exit
+                else if (norm_ratio <= 1e-6_dp) then
 
-                ! else if (norm_ratio >= 1e6_dp) then
+                    print *, "Stability threshold met"
+                    ! outcome = 2 ! outcome = 2 for stability
+                    ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                    !     action="write", position="append")
+                    ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                    !         Nx, aux1, aux2, aux3, outcome
 
-                !     print *, "Shock threshold met"
-                !     outcome = 1 ! outcome = 1 for shock
-                !     open(unit=10, file="parameter_sweep.csv", status="unknown", &
-                !         action="write", position="append")
-                !     write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
-                !             Nx, aux1, aux2, aux3, outcome
+                    close(10)
+                    exit
 
-                !     close(10)
-                !     exit
-
-                ! else if (H3_ratio <= 1e-7_dp) then
-
-                !     print *, "Stability threshold met"
-                !     outcome = 2 ! outcome = 2 for stability
-                !     open(unit=10, file="parameter_sweep.csv", status="unknown", &
-                !         action="write", position="append")
-                !     write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
-                !             Nx, aux1, aux2, aux3, outcome
-
-                !     close(10)
-                !     exit
-
-                ! end if
+                end if
 
 
-                ! End simulation after 2.5 hours of computing time
+                ! ! End simulation after 2.5 hours of computing time
                 ! call system_clock(end)
                 ! if (real(end - beginning)/real(rate) > 9000.0_dp) then
                 !     print *, "Computing time exceeded without outcome"
                 !     print *, "Ending simulation...."
 
-                !     outcome = 0 ! outcome = 0 for time out
-                !     open(unit=10, file="parameter_sweep.csv", status="unknown", &
-                !         action="write", position="append")
-                !     write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
-                !             Nx, aux1, aux2, aux3, outcome
+                !     ! outcome = 0 ! outcome = 0 for time out
+                !     ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                !     !     action="write", position="append")
+                !     ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                !     !         Nx, aux1, aux2, aux3, outcome
 
-                !     close(10)
-                !     exit
+                !     ! close(10)
+                !     ! exit
 
                 ! end if
                 

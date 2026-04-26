@@ -32,7 +32,7 @@ module euler_initial_data_mod
         ! Recall we use physics conventions for phi and theta
 
         ! Centre on patch I
-        phi0 = 0.0_dp*pi/2.0_dp    ! Phi value at centre
+        phi0 = 0*pi/2.0_dp    ! Phi value at centre
         theta0 = pi/2.0_dp         ! Theta value at centre
 
         xcart0 = R*sin(theta0)*cos(phi0)
@@ -41,7 +41,7 @@ module euler_initial_data_mod
 
         ! Height and width parameters for Gaussian
         h = 0.1_dp
-        b = 30.0_dp
+        b = 50.0_dp
 
         ! Sound speed parameter (specified from parameters namelist!)
         K = aux1
@@ -78,14 +78,14 @@ module euler_initial_data_mod
                     u3 = 0.0_dp
 
                     ! Set u2/u3 to Gaussian bump function
-                    ! u2 = 0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
-                    !         + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
-                    ! u2 = -0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
+                    u2 = 0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
+                            + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
+                    ! u3 = 0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
                     !         + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
 
-                    ! if (abs(u2) < 1e-8_dp) then
-                    !     u2 = 0.0_dp
-                    ! end if
+                    if (abs(u2) < 1e-8_dp) then
+                        u2 = 0.0_dp
+                    end if
 
                     ! if (abs(u3) < 1e-8_dp) then
                     !     u3 = 0.0_dp
@@ -103,10 +103,10 @@ module euler_initial_data_mod
 
 
                     ! Set density to a Gaussian bump function:
-                    mu = 1.0_dp + h*exp(-b*( (xcart-xcart0)**(2.0_dp) &
-                        + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
+                    ! mu = 1.0_dp + h*exp(-b*( (xcart-xcart0)**(2.0_dp) &
+                    !     + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
 
-                    ! mu = 1.0_dp 
+                    mu = 1.0_dp 
                     
 
                     ! Set conserved variables:

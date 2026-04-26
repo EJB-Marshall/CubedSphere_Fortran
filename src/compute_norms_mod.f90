@@ -214,7 +214,7 @@ module compute_norms_mod
                     ! Compute L2 norm of each component
                     do k = 1, Nvar
 
-                        norm(k) = norm(k) + patches(p)%cgrid%dx**(2)*soln_array(p,i,j,k)**(2)!*sqrt(det_h) !
+                        norm(k) = norm(k) + patches(p)%cgrid%dx**(2)*soln_array(p,i,j,k)**(2)*sqrt(det_h) !
 
                     end do
 

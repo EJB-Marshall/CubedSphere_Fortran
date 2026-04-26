@@ -153,13 +153,13 @@ module diff_op_mod
         ratio_x(0:Nx+1,:,:) = (u(0:Nx+1,:,:) - u(-1:Nx,:,:))/(u(1:Nx+2,:,:) - u(0:Nx+1,:,:) + 1e-16_dp) 
 
         ! Minmod limiter
-        phi = max(0.0_dp,min(1.0_dp,ratio_x))
+        ! phi = max(0.0_dp,min(1.0_dp,ratio_x))
 
         ! Superbee limiter
         ! phi = max(0.0_dp,min(2*ratio_x,1.0_dp),min(ratio_x,2.0_dp))
 
         ! van Leer limiter
-        ! phi = (ratio_x + abs(ratio_x))/(1+abs(ratio_x))
+        phi = (ratio_x + abs(ratio_x))/(1+abs(ratio_x))
 
         ! Compute the slope-limited reconstruction
         u_minus_x(-1:Nx+1,:,:) = u(-1:Nx+1,:,:) + 0.5_dp*phi(-1:Nx+1,:,:)*(u(0:Nx+2,:,:) - u(-1:Nx+1,:,:))
@@ -175,13 +175,13 @@ module diff_op_mod
         ratio_y(:,0:Ny+1,:) = (u(:,0:Ny+1,:) - u(:,-1:Ny,:))/(u(:,1:Ny+2,:) - u(:,0:Ny+1,:) + 1e-16_dp) 
 
         ! Minmod limiter
-        phi = max(0.0_dp,min(1.0_dp,ratio_y))
+        ! phi = max(0.0_dp,min(1.0_dp,ratio_y))
 
         ! Superbee limiter
         ! phi = max(0.0_dp,min(2*ratio_y,1.0_dp),min(ratio_y,2.0_dp))
 
         ! van Leer limiter
-        ! phi = (ratio_y + abs(ratio_y))/(1+abs(ratio_y))
+        phi = (ratio_y + abs(ratio_y))/(1+abs(ratio_y))
 
         ! Compute the slope-limited reconstruction
         u_minus_y(:,-1:Ny+1,:) = u(:,-1:Ny+1,:) + 0.5_dp*phi(:,-1:Ny+1,:)*(u(:,0:Ny+2,:) - u(:,-1:Ny+1,:))

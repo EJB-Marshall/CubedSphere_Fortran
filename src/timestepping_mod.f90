@@ -135,9 +135,11 @@ module timestepping_mod
 
         
         ! Update current timelevel array
+        !$omp parallel do default(shared) private(p) schedule(static,1)
         do p = 1,6
             patches(p)%tl_current%soln = y0(p,:,:,:)
         end do
+        !$omp end parallel do
 
     end subroutine rk4
 
@@ -167,10 +169,12 @@ module timestepping_mod
         y2(:,:,:,:) = 0.0_dp
 
         t0 = patches(1)%tl_current%t
+        !$omp parallel do default(shared) private(p) schedule(static,1)
         do p = 1,6
             y0(p,:,:,:) = patches(p)%tl_current%soln
             
         end do
+        !$omp end parallel do
 
 
         call update_ghost_points(y0)
@@ -180,10 +184,12 @@ module timestepping_mod
         end if
 
         ! Step 1
+        !$omp parallel do default(shared) private(p) schedule(static,1)
         do p = 1,6
             call patches(p)%system%compute_rhs(t0,y0(p,:,:,:),patches(p)%cgrid,p,k1(p,:,:,:))
             y1(p,:,:,:) = y0(p,:,:,:) + dt*k1(p,:,:,:)
         end do
+        !$omp end parallel do
                 
         call update_ghost_points(y1) ! Update Boundary Conditions
         call interp_ghost_points(patches,y1) ! Interpolate new boundary data
@@ -192,10 +198,12 @@ module timestepping_mod
         end if
         
         ! Step 2
+        !$omp parallel do default(shared) private(p) schedule(static,1)
         do p = 1,6
             call patches(p)%system%compute_rhs(t0+dt,y1(p,:,:,:),patches(p)%cgrid,p,k2(p,:,:,:))
             y2(p,:,:,:) = y0(p,:,:,:) + 0.25_dp*dt*(k2(p,:,:,:) +k1(p,:,:,:))
         end do
+        !$omp end parallel do
 
         call update_ghost_points(y2) ! Update Boundary Conditions
         call interp_ghost_points(patches,y2) ! Interpolate new boundary data
@@ -205,20 +213,24 @@ module timestepping_mod
 
 
         ! Step 3
+        !$omp parallel do default(shared) private(p) schedule(static,1)
          do p = 1,6
             call patches(p)%system%compute_rhs(t0+0.5_dp*dt,y2(p,:,:,:),patches(p)%cgrid,p,k3(p,:,:,:))
             y0(p,:,:,:) = y0(p,:,:,:) + dt*((1.0_dp/6.0_dp)*k1(p,:,:,:) + (1.0_dp/6.0_dp)*k2(p,:,:,:) &
                             + (2.0_dp/3.0_dp)*k3(p,:,:,:))
         end do
+        !$omp end parallel do
 
         ! call update_ghost_points(patches,y0) ! Update Boundary Conditions
         ! ! call interp_ghost_points(patches,y0) ! Interpolate new boundary data
 
         
         ! Update current timelevel array
+        !$omp parallel do default(shared) private(p) schedule(static,1)
         do p = 1,6
             patches(p)%tl_current%soln = y0(p,:,:,:)
         end do
+        !$omp end parallel do
 
     end subroutine rk3
 

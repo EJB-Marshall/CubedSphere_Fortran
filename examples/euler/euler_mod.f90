@@ -931,7 +931,8 @@ module euler_mod
         !# Reconstruct Primitives at Cell Edges
         !#---------------------------------------
 
-        call linear_reconstruct(Nvar,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
+        ! call linear_reconstruct(Nvar,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
+        call WENO5_reconstruct(Nvar,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
 
 
         ! Obtain reconstructed conservative variables
