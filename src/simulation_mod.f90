@@ -210,7 +210,7 @@ module simulation_mod
                 
 
                 ! Save parameter values and outcome to csv file            
-                if (norm_ratio >= 1e6_dp) then
+                if (norm_ratio >= 1e5_dp) then
 
                     print *, "Shock threshold met"
                     ! outcome = 1 ! outcome = 1 for shock
@@ -222,7 +222,7 @@ module simulation_mod
                     close(10)
                     exit
 
-                else if (norm_ratio <= 1e-6_dp) then
+                else if (norm_ratio <= 1e-5_dp) then
 
                     print *, "Stability threshold met"
                     ! outcome = 2 ! outcome = 2 for stability

@@ -903,16 +903,6 @@ module euler_mod
         !#---------------------------------------
         !# Compute the determinant and metric components
         !#---------------------------------------
-        ! det_h = 1.0_dp*(1.0_dp+tan(cgrid%coordinates_x)**(2.0_dp))**(2.0_dp)&
-        !                         *(1.0_dp+tan(cgrid%coordinates_y)**(2.0_dp))**(2.0_dp)/&
-        !                         ((1.0_dp+tan(cgrid%coordinates_x)**(2.0_dp)+tan(cgrid%coordinates_y)**(2.0_dp))**(3.0_dp))
-
-
-        ! Real powers slower than integer?
-        ! det_h = 1.0_dp*(1.0_dp + this%X_Centre*this%X_Centre)**(2.0_dp)&
-        !                         *(1.0_dp + this%Y_Centre*this%Y_Centre)**(2.0_dp)/&
-        !                         ((1.0_dp + this%X_Centre*this%X_Centre + this%Y_Centre*this%Y_Centre)**(3.0_dp))
-
 
         ! Integer powers
         det_h = R**(4)*(1.0_dp + this%X_Centre*this%X_Centre)**(2)&

@@ -37,9 +37,10 @@ module interp_boundary_mod
         !# Left Boundary
         !########################
 
-        do p = 1,6
+        
+        do j = 1, Ny
             do i = 1, Ngz
-                do j = 1, Ny
+                do p = 1,6
                     
                     lbnd = patches(p)%interp_indices_W(i,j,1)
                     ubnd = patches(p)%interp_indices_W(i,j,2)
@@ -58,9 +59,9 @@ module interp_boundary_mod
         !# Right Boundary
         !########################
 
-        do p = 1,6
+        do j = 1, Ny
             do i = 1, Ngz
-                do j = 1, Ny
+                do p = 1,6
                     
                     lbnd = patches(p)%interp_indices_E(i,j,1)
                     ubnd = patches(p)%interp_indices_E(i,j,2)
@@ -79,9 +80,9 @@ module interp_boundary_mod
         !# Top Boundary
         !########################
 
-        do p = 1,6
-            do j = 1, Ngz
-                do i = 1, Nx
+        do j = 1, Ngz
+            do i = 1, Nx
+                do p = 1,6
                     
                     lbnd = patches(p)%interp_indices_N(i,j,1)
                     ubnd = patches(p)%interp_indices_N(i,j,2)
@@ -100,9 +101,9 @@ module interp_boundary_mod
         !# Bottom Boundary
         !########################
 
-        do p = 1,6
-            do j = 1, Ngz
-                do i = 1, Nx
+        do j = 1, Ngz
+            do i = 1, Nx
+                do p = 1,6
                     
                     lbnd = patches(p)%interp_indices_S(i,j,1)
                     ubnd = patches(p)%interp_indices_S(i,j,2)
@@ -137,8 +138,8 @@ module interp_boundary_mod
 
         ! Right boundary
         ytmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(2,patches(1)%cgrid%coordinates_theta(Nx+i,j),patches(1)%cgrid%coordinates_phi(Nx+i,j),xtmp,ytmp)
@@ -169,8 +170,8 @@ module interp_boundary_mod
 
         ! Left boundary
         ytmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(4,patches(1)%cgrid%coordinates_theta(1-i,j),patches(1)%cgrid%coordinates_phi(1-i,j),xtmp,ytmp)
@@ -268,8 +269,8 @@ module interp_boundary_mod
 
         ! Right boundary
         ytmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(3,patches(2)%cgrid%coordinates_theta(Nx+i,j),patches(2)%cgrid%coordinates_phi(Nx+i,j),xtmp,ytmp)
@@ -299,8 +300,8 @@ module interp_boundary_mod
 
         ! Left boundary
         ytmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(1,patches(2)%cgrid%coordinates_theta(1-i,j),patches(2)%cgrid%coordinates_phi(1-i,j),xtmp,ytmp)
@@ -401,8 +402,8 @@ module interp_boundary_mod
 
         ! Right boundary
         ytmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(4,patches(3)%cgrid%coordinates_theta(Nx+i,j),patches(3)%cgrid%coordinates_phi(Nx+i,j),xtmp,ytmp)
@@ -432,8 +433,8 @@ module interp_boundary_mod
 
         ! Left boundary
         ytmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(2,patches(3)%cgrid%coordinates_theta(1-i,j),patches(3)%cgrid%coordinates_phi(1-i,j),xtmp,ytmp)
@@ -536,8 +537,8 @@ module interp_boundary_mod
 
         ! Right boundary
         ytmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(1,patches(4)%cgrid%coordinates_theta(Nx+i,j),patches(4)%cgrid%coordinates_phi(Nx+i,j),xtmp,ytmp)
@@ -567,8 +568,8 @@ module interp_boundary_mod
 
         ! Left boundary
         ytmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(3,patches(4)%cgrid%coordinates_theta(1-i,j),patches(4)%cgrid%coordinates_phi(1-i,j),xtmp,ytmp)
@@ -669,8 +670,8 @@ module interp_boundary_mod
 
         ! Right boundary
         xtmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(2,patches(5)%cgrid%coordinates_theta(Nx+i,j),patches(5)%cgrid%coordinates_phi(Nx+i,j),xtmp,ytmp)
@@ -701,8 +702,8 @@ module interp_boundary_mod
 
         ! Left boundary
         xtmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(4,patches(5)%cgrid%coordinates_theta(1-i,j),patches(5)%cgrid%coordinates_phi(1-i,j),xtmp,ytmp)
@@ -801,8 +802,8 @@ module interp_boundary_mod
 
         ! Right boundary
         xtmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(2,patches(6)%cgrid%coordinates_theta(Nx+i,j),patches(6)%cgrid%coordinates_phi(Nx+i,j),xtmp,ytmp)
@@ -831,8 +832,8 @@ module interp_boundary_mod
 
          ! Left boundary
         xtmp = 0.0_dp
-        do i = 1,Ngz
-            do j = 1, Ny
+        do j = 1, Ny
+            do i = 1,Ngz
                 m = 0
                 k = 1
                 call convert_sphere_to_comp(4,patches(6)%cgrid%coordinates_theta(1-i,j),patches(6)%cgrid%coordinates_phi(1-i,j),xtmp,ytmp)

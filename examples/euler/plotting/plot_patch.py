@@ -5,7 +5,7 @@ import h5py
 
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/test_N800.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/test_run.hdf5', 'r')
 
 # Load solution data
 patch_1 = Output_1['Patch_1/Solution_Array'][:,:,:,:]
@@ -267,30 +267,30 @@ def computeH3yxnorm(f,dx):
 # Plot norms
 #-----------------------------------------
 
-l2norm_mu = computel2norm(soln[:,:,0,:,:],dx)
-h3xnorm_mu = computeH3xnorm(soln[:,:,0,:,:],dx)
-h3ynorm_mu = computeH3ynorm(soln[:,:,0,:,:],dx)
-h3xynorm_mu = computeH3xynorm(soln[:,:,0,:,:],dx)
-h3yxnorm_mu = computeH3yxnorm(soln[:,:,0,:,:],dx)
+# l2norm_mu = computel2norm(soln[:,:,0,:,:],dx)
+# h3xnorm_mu = computeH3xnorm(soln[:,:,0,:,:],dx)
+# h3ynorm_mu = computeH3ynorm(soln[:,:,0,:,:],dx)
+# h3xynorm_mu = computeH3xynorm(soln[:,:,0,:,:],dx)
+# h3yxnorm_mu = computeH3yxnorm(soln[:,:,0,:,:],dx)
 
-l2norm_u2 = computel2norm(soln[:,:,1,:,:],dx)
-h3xnorm_u2 = computeH3xnorm(soln[:,:,1,:,:],dx)
-h3ynorm_u2 = computeH3ynorm(soln[:,:,1,:,:],dx)
-h3xynorm_u2 = computeH3xynorm(soln[:,:,1,:,:],dx)
-h3yxnorm_u2 = computeH3yxnorm(soln[:,:,1,:,:],dx)
+# l2norm_u2 = computel2norm(soln[:,:,1,:,:],dx)
+# h3xnorm_u2 = computeH3xnorm(soln[:,:,1,:,:],dx)
+# h3ynorm_u2 = computeH3ynorm(soln[:,:,1,:,:],dx)
+# h3xynorm_u2 = computeH3xynorm(soln[:,:,1,:,:],dx)
+# h3yxnorm_u2 = computeH3yxnorm(soln[:,:,1,:,:],dx)
 
-l2norm_u3 = computel2norm(soln[:,:,2,:,:],dx)
-h3xnorm_u3 = computeH3xnorm(soln[:,:,2,:,:],dx)
-h3ynorm_u3 = computeH3ynorm(soln[:,:,2,:,:],dx)
-h3xynorm_u3 = computeH3xynorm(soln[:,:,2,:,:],dx)
-h3yxnorm_u3 = computeH3yxnorm(soln[:,:,2,:,:],dx)
+# l2norm_u3 = computel2norm(soln[:,:,2,:,:],dx)
+# h3xnorm_u3 = computeH3xnorm(soln[:,:,2,:,:],dx)
+# h3ynorm_u3 = computeH3ynorm(soln[:,:,2,:,:],dx)
+# h3xynorm_u3 = computeH3xynorm(soln[:,:,2,:,:],dx)
+# h3yxnorm_u3 = computeH3yxnorm(soln[:,:,2,:,:],dx)
 
-h3_sum_x = h3xnorm_mu[:]**2 + h3xnorm_u2[:]**2 + h3xnorm_u3[:]**2
-h3_sum_y = h3ynorm_mu[:]**2 + h3ynorm_u2[:]**2 + h3ynorm_u3[:]**2
-l2_sum = l2norm_mu[:]**2 + l2norm_u2[:]**2 + l2norm_u3[:]**2
-h3_sum_xy = h3xynorm_mu[:]**2 + h3xynorm_u2[:]**2 + h3xynorm_u3[:]**2
-h3_sum_yx = h3yxnorm_mu[:]**2 + h3xynorm_u2[:]**2 + h3yxnorm_u3[:]**2
-norm_ratio_py = (h3_sum_x + h3_sum_y + h3_sum_xy + h3_sum_yx)/(l2_sum)
+# h3_sum_x = h3xnorm_mu[:]**2 + h3xnorm_u2[:]**2 + h3xnorm_u3[:]**2
+# # h3_sum_y = h3ynorm_mu[:]**2 + h3ynorm_u2[:]**2 + h3ynorm_u3[:]**2
+# l2_sum = l2norm_mu[:]**2 + l2norm_u2[:]**2 + l2norm_u3[:]**2
+# h3_sum_xy = h3xynorm_mu[:]**2 + h3xynorm_u2[:]**2 + h3xynorm_u3[:]**2
+# h3_sum_yx = h3yxnorm_mu[:]**2 + h3xynorm_u2[:]**2 + h3yxnorm_u3[:]**2
+# norm_ratio_py = (h3_sum_x + h3_sum_y + h3_sum_xy + h3_sum_yx)/(l2_sum)
 
 h3_sum_x = h3_x_norm[:,0]**2 + h3_x_norm[:,1]**2 + h3_x_norm[:,2]**2
 h3_sum_y = h3_y_norm[:,0]**2 + h3_y_norm[:,1]**2 + h3_y_norm[:,2]**2
@@ -298,12 +298,13 @@ l2_sum = l2norm[:,0]**2 + l2norm[:,1]**2 + l2norm[:,2]**2
 norm_ratio = (h3_sum_x + h3_sum_y)/(l2_sum)
 
 
+
 plt.plot(t,l2_sum[:],label='L2 Norm')
 plt.plot(t,h3_sum_x[:],label='H3 x norm')
 plt.plot(t,h3_sum_y[:],label='H3 y Norm')
-plt.plot(t,h3_sum_yx,label='Mixed h3 y-x')
-plt.plot(t,h3_sum_yx,label='Mixed h3 x-y')
-plt.plot(t,norm_ratio_py/norm_ratio_py[0],label='Norm ratio python')
+# plt.plot(t,h3_sum_yx,label='Mixed h3 y-x')
+# plt.plot(t,h3_sum_yx,label='Mixed h3 x-y')
+# plt.plot(t,norm_ratio_py/norm_ratio_py[0],label='Norm ratio python')
 plt.plot(t,norm_ratio/norm_ratio[0],label='Norm ratio')
 plt.legend()
 plt.yscale('log')
@@ -483,14 +484,14 @@ plt.show()
 #         plt.pause(0.01)
 #         ax.cla()
 
-i = 244
-fig, ax = plt.subplots()
-CS = ax.plot(y_coords[:,25],soln[0,i,1,:,25],'x')
-CS = ax.plot(y_coords[:,25]+2*y_coords.T[-1,-1]+dx/2,soln[4,i,1,:,25],'x')
-CS = ax.plot(y_coords[:,25]-2*y_coords.T[-1,-1]-dx/2,soln[5,i,1,:,25],'x')
-# plt.colorbar()
-# ax.set_xlim(-0.5,0.5)
-plt.title(t[i])
-plt.show()
+# i = 244
+# fig, ax = plt.subplots()
+# CS = ax.plot(y_coords[:,25],soln[0,i,0,:,25],'x')
+# CS = ax.plot(y_coords[:,25]+2*y_coords.T[-1,-1]+dx,soln[4,i,0,:,25],'x')
+# CS = ax.plot(y_coords[:,25]-2*y_coords.T[-1,-1]-dx,soln[5,i,0,:,25],'x')
+# # plt.colorbar()
+# # ax.set_xlim(-0.5,0.5)
+# plt.title(t[i])
+# plt.show()
 
 
