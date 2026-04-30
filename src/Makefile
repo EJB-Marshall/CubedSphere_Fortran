@@ -2,7 +2,9 @@
 
 FC = gfortran
 #FFLAGS = -Wall -Wextra -O3 -fbounds-check -I/opt/homebrew/include -fopenmp #-g
-FFLAGS = -Wall -Wextra -O3 -march=native -ffast-math -I/opt/homebrew/include -fopenmp #-g # Optimisations to improve speed
+FFLAGS = -Wall -Wextra -O3 -march=native -ffast-math -I/opt/homebrew/include -fopenmp # -g \
+		# -finit-real=snan -ffpe-trap=invalid,zero,overflow \
+        # -fbacktrace
 # LDFLAGS = -fopenmp -L/opt/homebrew/lib \
 # 		-lhdf5_fortran -lhdf5_f90cstub -lhdf5
 AR = ar

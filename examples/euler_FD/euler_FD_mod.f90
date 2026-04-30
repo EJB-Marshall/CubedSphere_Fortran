@@ -169,8 +169,8 @@ module euler_FD_mod
         real(dp), intent(in) :: cons(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp) :: T_00, T_02, T_03 ! Contravariant components
-        real(dp) :: X, Y, D, C, delta, C4, D4 ! Coordinate expressions
-        real(dp) :: h_22, h_23, h_33 ! Covariant components
+        ! real(dp) :: X, Y, D, C, delta, C4, D4 ! Coordinate expressions
+        ! real(dp) :: h_22, h_23, h_33 ! Covariant components
         real(dp) :: Q
         real(dp) :: Gamma2, mu, u2, u3 ! Primitive variables
         integer :: i,j 
@@ -303,7 +303,7 @@ module euler_FD_mod
         real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar) 
         real(dp), intent(out) :: char_speed_x(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         real(dp) :: u2, u3
-        real(dp) :: unorm, unorm_minus ! Norm of spatial velocity
+        real(dp) :: unorm ! Norm of spatial velocity
         real(dp) :: lam1, lam2, lam3
         real(dp) :: exp_sigma
         integer :: i, j
@@ -466,7 +466,6 @@ module euler_FD_mod
         real(dp) :: Gamma2  ! Lorentz Factor
         ! Stress-Energy Components
         real(dp) :: T_03, T_23_velocity, T_33_velocity
-        real(dp) :: T_03_minus, T_23_velocity_minus, T_33_velocity_minus
         real(dp) :: exp_sigma
         integer :: i, j
 
@@ -515,8 +514,8 @@ module euler_FD_mod
         real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: flux_pressure_F1(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
         ! real(dp) :: mu_plus, mu_minus
-        real(dp) :: exp_sigma
-        integer :: i,j
+        ! real(dp) :: exp_sigma
+        ! integer :: i,j
 
         ! exp_sigma = exp((1.0_dp-this%sigma)*t)
 
@@ -549,9 +548,9 @@ module euler_FD_mod
         real(dp), intent(in) :: t
         real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: flux_pressure_F2(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
-        real(dp) :: mu
-        real(dp) :: exp_sigma
-        integer :: i,j
+        ! real(dp) :: mu
+        ! real(dp) :: exp_sigma
+        ! integer :: i,j
 
         ! exp_sigma = exp((1.0_dp-this%sigma)*t)
 
@@ -585,7 +584,7 @@ module euler_FD_mod
         real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: sources(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp) :: mu, u2, u3
-        real(dp) :: X, Y, D, C, delta, C2, D2, delta2 ! Coordinate expressions
+        real(dp) :: X, Y, delta, C2, D2, delta2 ! Coordinate expressions
         real(dp) :: Gamma2 ! Lorentz factor
         real(dp) :: T_02, T_03 ! Contravariant components
         real(dp) :: exp_sigma
@@ -698,7 +697,6 @@ module euler_FD_mod
         !#---------------------------------------
         !# Compute primitive variables
         !#---------------------------------------
-
         call conserved_to_primitive(this,u,prims)
 
         !#---------------------------------------
@@ -737,7 +735,6 @@ module euler_FD_mod
         !#---------------------------------------
 
         !!! Compute "velocity fluxes"
-
         call compute_flux_F1(this,t,prims,flux_F1)
 
         call compute_flux_F2(this,t,prims,flux_F2)
@@ -748,7 +745,6 @@ module euler_FD_mod
 
 
         !!! Compute "pressure fluxes"
-
         call compute_pressure_flux_F1(this,t,prims,flux_pressure_F1)
         call compute_pressure_flux_F2(this,t,prims,flux_pressure_F2)
 
@@ -778,6 +774,19 @@ module euler_FD_mod
                                 - this%hup_23(1:Nx,1:Ny)*(FD_C4_fun(dx,Nx,Ngz,1,flux_pressure_F1(:,:))) &
                                 - this%hup_33(1:Nx,1:Ny)*(FD_C4_fun(dx,Nx,Ngz,2,flux_pressure_F2(:,:))) &
                                 + sources(1:Nx,1:Ny,3) 
+
+
+
+        ! T^{00} Evolution
+        ! dudt(1:Nx,1:Ny,1) = sources(1:Nx,1:Ny,1)  
+                                
+                                
+        ! ! T^{02} Evolution
+        ! dudt(1:Nx,1:Ny,2) = sources(1:Nx,1:Ny,2)  
+                                
+                                
+        ! ! T^{03} Evolution
+        ! dudt(1:Nx,1:Ny,3) =  sources(1:Nx,1:Ny,3) 
 
         ! ! T^{00} Evolution
         ! dudt(1:Nx,1:Ny,1) = - 1.0_dp/(dx*sqrt(det_h(1:Nx,1:Ny)))*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) &

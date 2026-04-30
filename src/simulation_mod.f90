@@ -41,7 +41,7 @@ module simulation_mod
                     h3_x_norm_buffer(3,buffer_size), h3_y_norm_buffer(3,buffer_size)
         real(dp) :: l2_initial(3), h3_x_initial(3), h3_y_initial(3)
         real(dp) :: norm_ratio
-        integer :: buffer_index = 0
+        integer :: buffer_index
         integer :: steps, step_count
         ! Timing variables
         integer :: beginning, end
@@ -81,7 +81,6 @@ module simulation_mod
         h3_y_norm_buffer(:,buffer_index) = norm
         h3_y_initial = norm
 
-
         ! Adjust how frequently we save data
         tsave = 0.01_dp ! Save every tsave increments of coordinate time
 
@@ -112,10 +111,10 @@ module simulation_mod
 
         do while (this%t0 < this%tend)
 
-
             ! Adjust timestep by size of characteristic speeds
             CS_max = 0.0_dp
 
+            
             do p = 1, 6
                 ! Access the speed stored in each patch's specific system instance
                 CS_max = max(CS_max, this%patches(p)%system%CS_x, this%patches(p)%system%CS_y)
@@ -139,7 +138,7 @@ module simulation_mod
 
 
             ! Update solution using Runge Kutta routine
-            call rk3(this%patches,dt)
+            call rk4(this%patches,dt)
 
 
             ! Update time after a single timestep
@@ -205,8 +204,8 @@ module simulation_mod
                 ! If norms ratios pass threshold, end simulation
                 ! H3_ratio = (h3_x_norm_buffer(1,buffer_index)**(2) + h3norm_buffer(2,buffer_index)**(2))/((h3_initial(1)**(2) + h3_initial(2)**(2)))
                 norm_ratio = ((h3_x_norm_buffer(1,buffer_index)**(2) + h3_x_norm_buffer(2,buffer_index)**(2)+ h3_x_norm_buffer(3,buffer_index)**(2) &
-                                + h3_y_norm_buffer(1,buffer_index)**(2) + h3_y_norm_buffer(2,buffer_index)**(2)+ h3_y_norm_buffer(3,buffer_index)**(2))/(l2norm_buffer(1,buffer_index)**(2) + l2norm_buffer(2,buffer_index)**(2)))/&
-                            ((h3_x_initial(1)**(2) + h3_x_initial(2)**(2) + h3_x_initial(3)**(2)+ h3_y_initial(1)**(2) + h3_y_initial(2)**(2) + h3_y_initial(3)**(2))/(l2_initial(1)**(2) + l2_initial(2)**(2)))
+                                + h3_y_norm_buffer(1,buffer_index)**(2) + h3_y_norm_buffer(2,buffer_index)**(2)+ h3_y_norm_buffer(3,buffer_index)**(2))/(l2norm_buffer(1,buffer_index)**(2) + l2norm_buffer(2,buffer_index)**(2) + l2norm_buffer(3,buffer_index)**(2)))/&
+                            ((h3_x_initial(1)**(2) + h3_x_initial(2)**(2) + h3_x_initial(3)**(2)+ h3_y_initial(1)**(2) + h3_y_initial(2)**(2) + h3_y_initial(3)**(2))/(l2_initial(1)**(2) + l2_initial(2)**(2) + l2_initial(3)**(2)))
                 
 
                 ! Save parameter values and outcome to csv file            
@@ -237,22 +236,22 @@ module simulation_mod
                 end if
 
 
-                ! ! End simulation after 2.5 hours of computing time
-                ! call system_clock(end)
-                ! if (real(end - beginning)/real(rate) > 9000.0_dp) then
-                !     print *, "Computing time exceeded without outcome"
-                !     print *, "Ending simulation...."
+                ! End simulation after 2.5 hours of computing time
+                call system_clock(end)
+                if (real(end - beginning)/real(rate) > 9000.0_dp) then
+                    print *, "Computing time exceeded without outcome"
+                    print *, "Ending simulation...."
 
-                !     ! outcome = 0 ! outcome = 0 for time out
-                !     ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
-                !     !     action="write", position="append")
-                !     ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
-                !     !         Nx, aux1, aux2, aux3, outcome
+                    ! outcome = 0 ! outcome = 0 for time out
+                    ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                    !     action="write", position="append")
+                    ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                    !         Nx, aux1, aux2, aux3, outcome
 
-                !     ! close(10)
-                !     ! exit
+                    ! close(10)
+                    ! exit
 
-                ! end if
+                end if
                 
                 ! Save buffer array to file when full
                 if (buffer_index == buffer_size) then

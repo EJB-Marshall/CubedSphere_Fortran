@@ -41,7 +41,7 @@ module euler_FD_initial_data_mod
 
         ! Height and width parameters for Gaussian
         h = 0.1_dp
-        b = 50.0_dp
+        b = 5.0_dp
 
         ! Sound speed parameter (specified from parameters namelist!)
         K = aux1
@@ -78,8 +78,8 @@ module euler_FD_initial_data_mod
                     u3 = 0.0_dp
 
                     ! Set u2/u3 to Gaussian bump function
-                    u2 = 0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
-                            + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
+                    ! u2 = 0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
+                    !         + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
                     ! u3 = 0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
                     !         + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
 
@@ -103,19 +103,18 @@ module euler_FD_initial_data_mod
 
 
                     ! Set density to a Gaussian bump function:
-                    ! mu = 1.0_dp + h*exp(-b*( (xcart-xcart0)**(2.0_dp) &
-                    !     + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
+                    mu = 1.0_dp + h*exp(-b*( (xcart-xcart0)**(2.0_dp) &
+                        + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
 
-                    mu = 1.0_dp 
-                    
+                    ! mu = 1.0_dp 
 
+                
                     ! Set conserved variables:
                     patches(p)%tl_current%soln(i,j,1) = (Gamma2*(K + 1.0_dp) - K)*mu !T^{00}
 
                     patches(p)%tl_current%soln(i,j,2) = Gamma2*(K + 1.0_dp)*mu*u2 !T^{02}
 
                     patches(p)%tl_current%soln(i,j,3) = Gamma2*(K + 1.0_dp)*mu*u3 !T^{03}
-
                     
                 end do
             end do

@@ -96,7 +96,7 @@ def compute_primitives(soln):
 
     return prims
 
-# prims = compute_primitives(soln)
+prims = compute_primitives(soln)
 #------------------------------------------
 # Select variable to plot
 #------------------------------------------
@@ -296,7 +296,7 @@ h3_sum_x = h3_x_norm[:,0]**2 + h3_x_norm[:,1]**2 + h3_x_norm[:,2]**2
 h3_sum_y = h3_y_norm[:,0]**2 + h3_y_norm[:,1]**2 + h3_y_norm[:,2]**2
 l2_sum = l2norm[:,0]**2 + l2norm[:,1]**2 + l2norm[:,2]**2
 norm_ratio = (h3_sum_x + h3_sum_y)/(l2_sum)
-
+H3_ratio = (h3_sum_x + h3_sum_y)
 
 
 plt.plot(t,l2_sum[:],label='L2 Norm')
@@ -306,6 +306,7 @@ plt.plot(t,h3_sum_y[:],label='H3 y Norm')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 x-y')
 # plt.plot(t,norm_ratio_py/norm_ratio_py[0],label='Norm ratio python')
 plt.plot(t,norm_ratio/norm_ratio[0],label='Norm ratio')
+plt.plot(t,H3_ratio/H3_ratio[0],label='H3 ratio')
 plt.legend()
 plt.yscale('log')
 plt.show()
@@ -316,8 +317,8 @@ plt.show()
 #------------------------------------------
 
 # Calculate global min and max across all solutions and timesteps
-# vmin = soln[:,100,var,:,:].min()
-# vmax = soln[:,100,var,:,:].max()
+vmin = soln[:,:,var,:,:].min()
+vmax = soln[:,:,var,:,:].max()
 
 # vmin = prims[:,100,var,:,:].min()
 # vmax = prims[:,100,var,:,:].max()
@@ -328,47 +329,50 @@ plt.show()
 # Create figure and axis
 # fig, ax = plt.subplots()
 
-# j = 0
-# for i in range(np.shape(t)[0]):
+j = 0
+for i in range(np.shape(t)[0]):
 
     
-#     # Clear previous contour collections
-#     # for coll in ax.collections:
-#     #     coll.remove()
+    # Clear previous contour collections
+    # for coll in ax.collections:
+    #     coll.remove()
 
-#     vmin = soln[:,i,var,:,:].min()
-#     vmax = soln[:,i,var,:,:].max()
+    # vmin = soln[:,i,var,:,:].min()
+    # vmax = soln[:,i,var,:,:].max()
 
-#     # vmin = prims[:,i,var,:,:].min()
-#     # vmax = prims[:,i,var,:,:].max()
+    # vmin = prims[:,i,var,:,:].min()
+    # vmax = prims[:,i,var,:,:].max()
     
 
-#     # Create contour levels
-#     levels = np.linspace(vmin, vmax, 30)
-#     # levels = np.linspace(0, 2.5, 30)
-#     # levels = np.linspace(-1, 1, 60)
+    # Create contour levels
+    levels = np.linspace(vmin, vmax, 30)
+    # levels = np.linspace(0, 2.5, 30)
+    # levels = np.linspace(-1, 1, 60)
 
-#     # "Conserved" Variables
-#     plt.contourf(x_coords.T,y_coords.T,soln[0,i,var,:,:].T, levels=levels)
-#     plt.contourf(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,soln[1,i,var,:,:].T, levels=levels)
-#     plt.contourf(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,soln[3,i,var,:,:].T, levels=levels)
-#     plt.contourf(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,soln[2,i,var,:,:].T, levels=levels)
-#     plt.contourf(x_coords.T,y_coords.T+2*y_coords.T[-1,-1],soln[4,i,var,:,:].T, levels=levels)
-#     plt.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],soln[5,i,var,:,:].T, levels=levels)
+    # "Conserved" Variables
+    plt.contourf(x_coords.T,y_coords.T,soln[0,i,var,:,:].T, levels=levels)
+    plt.contourf(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,soln[1,i,var,:,:].T, levels=levels)
+    plt.contourf(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,soln[3,i,var,:,:].T, levels=levels)
+    plt.contourf(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,soln[2,i,var,:,:].T, levels=levels)
+    plt.contourf(x_coords.T,y_coords.T+2*y_coords.T[-1,-1],soln[4,i,var,:,:].T, levels=levels)
+    plt.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],soln[5,i,var,:,:].T, levels=levels)
 
-#     # Primitive Variables
-#     # plt.contourf(x_coords.T,y_coords.T,prims[0,i,var,:,:].T, levels=levels)
-#     # plt.contourf(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,prims[1,i,var,:,:].T, levels=levels)
-#     # plt.contourf(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,prims[3,i,var,:,:].T, levels=levels)
-#     # plt.contourf(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,prims[2,i,var,:,:].T, levels=levels)
-#     # plt.contourf(x_coords.T,y_coords.T+2*y_coords.T[-1,-1],prims[4,i,var,:,:].T, levels=levels)
-#     # plt.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],prims[5,i,var,:,:].T, levels=levels)
+    # Primitive Variables
+    # plt.contourf(x_coords.T,y_coords.T,prims[0,i,var,:,:].T, levels=levels)
+    # plt.contourf(x_coords.T+2*x_coords.T[-1,-1],y_coords.T,prims[1,i,var,:,:].T, levels=levels)
+    # plt.contourf(x_coords.T-2*x_coords.T[-1,-1],y_coords.T,prims[3,i,var,:,:].T, levels=levels)
+    # plt.contourf(x_coords.T+4*x_coords.T[-1,-1],y_coords.T,prims[2,i,var,:,:].T, levels=levels)
+    # plt.contourf(x_coords.T,y_coords.T+2*y_coords.T[-1,-1],prims[4,i,var,:,:].T, levels=levels)
+    # plt.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],prims[5,i,var,:,:].T, levels=levels)
 
-#     plt.title("t = " +str(t[i]))
-#     plt.draw()
-#     plt.pause(0.01)
-#     plt.cla()
-#     plt.clf()
+    plt.title("t = " +str(t[i]))
+    plt.draw()
+    plt.pause(0.01)
+    plt.cla()
+    plt.clf()
+
+    # print(np.max(np.abs(prims[:,i,0,:,:]-1.0)))
+
 
 
 

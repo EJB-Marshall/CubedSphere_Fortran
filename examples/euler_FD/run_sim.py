@@ -2,6 +2,7 @@ import subprocess
 import numpy as np
 import argparse
 import sys
+import os
 
 
 
@@ -51,7 +52,7 @@ Ngz = 3
 
 nml_2 = "&Sim_Params"
 t0 = 0.0
-tend = 5.0
+tend = 10.0
 filename = args.f
 R = args.R
 
@@ -84,5 +85,7 @@ f.write("/\n")
 f.close() # Need to close namelist file before running Fortran!
 
 
-### Run our Fortran script
-subprocess.run("./main")
+### Run our Fortran script with 6 threads
+env = os.environ.copy() 
+env['OMP_NUM_THREADS'] = '6'
+subprocess.run("./main", env=env) 
