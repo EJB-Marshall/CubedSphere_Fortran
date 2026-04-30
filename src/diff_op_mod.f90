@@ -35,6 +35,69 @@ module diff_op_mod
     
     end subroutine FD_C4
 
+
+
+    !  function FD_C4_fun(dx,Nx,Ngz,dir,u) result(du)
+    !     ! Inputs:            
+    !     ! dx - The spatial step size, real(dp)
+    !     ! Nx - The number of grid points, integer
+    !     ! Ngz - The number of ghost points, integer
+    !     ! u - The function to be differentiated, real(dp) dimension(1,1-Ngz:Nx+Ngz)
+    !     ! Output:
+    !     ! du - The derivative, real(dp) dimension(1,1-Ngz:Nx+Ngz)
+    !     implicit none
+    !     real(dp), intent(in) :: dx 
+    !     integer, intent(in) :: Nx, Ngz, dir 
+    !     real(dp), intent(in) :: u(1-Ngz:Nx+Ngz,1-Ngz:Nx+Ngz)
+    !     real(dp) :: du(1-Ngz:Nx+Ngz,1-Ngz:Nx+Ngz)
+
+        
+    !     du(:,:) = 0.0_dp
+
+    !     if (dir == 1) then
+            
+    !         du(1:Nx,:) = (u(-1:Nx-2,:) - 8.0_dp*u(0:Nx-1,:) + 8.0_dp*u(2:Nx+1,:) - u(3:Nx+2,:))/(12.0_dp*dx)
+
+    !     else if (dir == 2) then
+
+    !         du(:,1:Nx) = (u(:,-1:Nx-2) - 8.0_dp*u(:,0:Nx-1) + 8.0_dp*u(:,2:Nx+1) - u(:,3:Nx+2))/(12.0_dp*dx)
+
+    !     end if
+
+    
+    !  end function FD_C4_fun
+
+
+    function FD_C4_fun(dx,Nx,Ngz,dir,u) result(du)
+        ! Inputs:            
+        ! dx - The spatial step size, real(dp)
+        ! Nx - The number of grid points, integer
+        ! Ngz - The number of ghost points, integer
+        ! u - The function to be differentiated, real(dp) dimension(1,1-Ngz:Nx+Ngz)
+        ! Output:
+        ! du - The derivative, real(dp) dimension(1,1-Ngz:Nx+Ngz)
+        implicit none
+        real(dp), intent(in) :: dx 
+        integer, intent(in) :: Nx, Ngz, dir 
+        real(dp), intent(in) :: u(1-Ngz:Nx+Ngz,1-Ngz:Nx+Ngz)
+        real(dp) :: du(1:Nx,1:Nx)
+
+        
+        du(:,:) = 0.0_dp
+
+        if (dir == 1) then
+            
+            du(1:Nx,:) = (u(-1:Nx-2,1:Nx) - 8.0_dp*u(0:Nx-1,1:Nx) + 8.0_dp*u(2:Nx+1,1:Nx) - u(3:Nx+2,1:Nx))/(12.0_dp*dx)
+
+        else if (dir == 2) then
+
+            du(:,1:Nx) = (u(1:Nx,-1:Nx-2) - 8.0_dp*u(1:Nx,0:Nx-1) + 8.0_dp*u(1:Nx,2:Nx+1) - u(1:Nx,3:Nx+2))/(12.0_dp*dx)
+
+        end if
+
+    
+     end function FD_C4_fun
+
     !---------------------------------------------------------------------------------------------
     ! Warning: This routine is currently only set up to compute norms in the Euler equations module!
     !---------------------------------------------------------------------------------------------
