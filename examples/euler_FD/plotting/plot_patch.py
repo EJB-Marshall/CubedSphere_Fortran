@@ -219,7 +219,7 @@ def computel2norm(f,dx):
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(f[p,i,:,:]**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(f[p,i,:,:]**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
@@ -229,7 +229,7 @@ def computeH3xnorm(f,dx):
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,1)**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,1)**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
@@ -239,7 +239,7 @@ def computeH3ynorm(f,dx):
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,2)**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,2)**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
@@ -249,7 +249,7 @@ def computeH3xynorm(f,dx):
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx(Dx2(f[p,i,:,:].T,dx,1),dx,2)**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx(Dx2(f[p,i,:,:].T,dx,1),dx,2)**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
@@ -259,7 +259,7 @@ def computeH3yxnorm(f,dx):
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx(Dx2(f[p,i,:,:].T,dx,2),dx,1)**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx(Dx2(f[p,i,:,:].T,dx,2),dx,1)**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
@@ -267,7 +267,7 @@ def computeH3yxnorm(f,dx):
 # Plot norms
 #-----------------------------------------
 
-# l2norm_mu = computel2norm(soln[:,:,0,:,:],dx)
+# l2norm_mu = computel2norm(prims[:,:,0,:,:],dx)
 # h3xnorm_mu = computeH3xnorm(soln[:,:,0,:,:],dx)
 # h3ynorm_mu = computeH3ynorm(soln[:,:,0,:,:],dx)
 # h3xynorm_mu = computeH3xynorm(soln[:,:,0,:,:],dx)
@@ -300,8 +300,10 @@ H3_ratio = (h3_sum_x + h3_sum_y)
 
 
 plt.plot(t,l2_sum[:],label='L2 Norm')
-plt.plot(t,h3_sum_x[:],label='H3 x norm')
-plt.plot(t,h3_sum_y[:],label='H3 y Norm')
+plt.plot(t,l2norm[:,1],label='L2 Norm u2')
+plt.plot(t,l2norm[:,2],label='L2 Norm u3')
+# plt.plot(t,h3_sum_x[:],label='H3 x norm')
+# plt.plot(t,h3_sum_y[:],label='H3 y Norm')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 y-x')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 x-y')
 # plt.plot(t,norm_ratio_py/norm_ratio_py[0],label='Norm ratio python')

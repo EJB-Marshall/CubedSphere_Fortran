@@ -106,6 +106,8 @@ module euler_FD_initial_data_mod
                     mu = 1.0_dp + h*exp(-b*( (xcart-xcart0)**(2.0_dp) &
                         + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
 
+                    ! mu = 1.0_dp + 0.1_dp*sin(8.0_dp*xc)*sin(8.0_dp*yc)
+
                     ! mu = 1.0_dp 
 
                 

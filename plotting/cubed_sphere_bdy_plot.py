@@ -168,8 +168,8 @@ ax.scatter(xcart_cell[3][-9:,2:-2],ycart_cell[3][-9:,2:-2],zcart_cell[3][-9:,2:-
 
 # Plot boundary lines
 width = 1.5
-ax.plot(xcart_vertex[0][:9,0], ycart_vertex[0][:9,0], zcart_vertex[0][:9,0],linewidth=width,color='black')
-ax.plot(xcart_vertex[0][:9,-1], ycart_vertex[0][:9,-1], zcart_vertex[0][:9,-1],linewidth=width,color='black')
+ax.plot(xcart_vertex[0][:10,0], ycart_vertex[0][:10,0], zcart_vertex[0][:10,0],linewidth=width,color='black')
+ax.plot(xcart_vertex[0][:10,-1], ycart_vertex[0][:10,-1], zcart_vertex[0][:10,-1],linewidth=width,color='black')
 ax.plot(xcart_vertex[3][1:11,0], ycart_vertex[3][1:11,0], zcart_vertex[3][1:11,0],linewidth=width,color='black')
 ax.plot(xcart_vertex[3][1:11,-1], ycart_vertex[3][1:11,-1], zcart_vertex[3][1:11,-1],linewidth=width,color='black')
 ax.plot(xcart_vertex[0][0,:], ycart_vertex[0][0,:], zcart_vertex[0][0,:],linewidth=width,color='black')

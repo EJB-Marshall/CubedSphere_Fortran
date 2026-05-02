@@ -248,8 +248,8 @@ module simulation_mod
                     ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
                     !         Nx, aux1, aux2, aux3, outcome
 
-                    ! close(10)
-                    ! exit
+                    close(10)
+                    exit
 
                 end if
                 
