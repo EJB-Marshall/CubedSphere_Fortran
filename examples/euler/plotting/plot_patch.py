@@ -31,10 +31,10 @@ print(f"K = {K}")
 print(f'Sigma = {sigma}')
 
 ### Load norms
-l2norm = Output_1['L2_Norm']
-h3_x_norm = Output_1['H3_x_Norm']
-h3_y_norm = Output_1['H3_y_Norm']
-entropy_norm = Output_1['entropy_Norm']
+l2norm = Output_1['L2_Norm'][:]
+h3_x_norm = Output_1['H3_x_Norm'][:]
+h3_y_norm = Output_1['H3_y_Norm'][:]
+entropy_norm = Output_1['entropy_Norm'][:]
 
 ### Load time data and computational coordinates 
 t = Output_1['Time'][:]
@@ -314,17 +314,19 @@ norm_ratio = (h3_sum_x + h3_sum_y)/(l2_sum)
 
 
 print(entropy_norm.shape)
+print(entropy_norm)
+print(t.shape)
 # plt.plot(t,l2_sum[:],label='L2 Norm')
 # plt.plot(t,h3_sum_x[:]/h3_sum_x[0],label='H3 x norm')
 # plt.plot(t,h3_sum_y[:]/h3_sum_y[0],label='H3 y Norm')
-plt.plot(t,entropy_norm[0],label='Entropy norm')
+plt.plot(t,entropy_norm,label='Entropy norm')
 # plt.plot(t,l2norm_mu[:],label='L2 Norm')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 y-x')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 x-y')
 # plt.plot(t,norm_ratio_py/norm_ratio_py[0],label='Norm ratio python')
 # plt.plot(t,norm_ratio/norm_ratio[0],label='Norm ratio')
 plt.legend()
-# plt.yscale('log')
+plt.yscale('log')
 plt.show()
 
 

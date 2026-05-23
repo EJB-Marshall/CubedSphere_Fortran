@@ -39,7 +39,7 @@ module simulation_mod
         real(dp), allocatable :: solution_buffer(:,:,:,:,:), du(:,:,:,:), norm(:)
         real(dp) :: time_buffer(buffer_size), l2norm_buffer(3,buffer_size), &
                     h3_x_norm_buffer(3,buffer_size), h3_y_norm_buffer(3,buffer_size), &
-                    entropy_norm_buffer(1,buffer_size)
+                    entropy_norm_buffer(buffer_size)
         real(dp) :: l2_initial(3), h3_x_initial(3), h3_y_initial(3)
         real(dp), allocatable :: entropy_initial(:,:,:), entropy(:,:,:)
         real(dp) :: norm_ratio
@@ -92,7 +92,7 @@ module simulation_mod
 
         ! Compute integral of entropy minus initial value
         call compute_integral_abs(this%patches,entropy_initial-entropy_initial,norm(1))
-        entropy_norm_buffer(:,buffer_index) = norm(1)
+        entropy_norm_buffer(buffer_index) = norm(1)
 
         ! Adjust how frequently we save data
         tsave = 0.01_dp ! Save every tsave increments of coordinate time
@@ -217,7 +217,7 @@ module simulation_mod
 
                 ! Compute integral of entropy minus initial value
                 call compute_integral_abs(this%patches,entropy-entropy_initial,norm(1))
-                entropy_norm_buffer(:,buffer_index) = norm(1)
+                entropy_norm_buffer(buffer_index) = norm(1)
 
 
                 ! If norms ratios pass threshold, end simulation

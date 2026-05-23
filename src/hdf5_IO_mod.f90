@@ -33,7 +33,7 @@ module hdf5_IO_mod
         integer(hsize_t), dimension(2) :: dims_norm, maxdims_norm, chunk_dims_norm
         integer(hsize_t), dimension(1) :: dims_entropy, maxdims_entropy, chunk_dims_entropy
         integer(hid_t) :: plist_soln, plist_time, plist_norm, plist_entropy  ! Property list for chunking
-        integer(hid_t) :: soln_dspace_id, coord_dspace_id, coord_dset_id, time_dspace, norm_dspace
+        integer(hid_t) :: soln_dspace_id, coord_dspace_id, coord_dset_id, time_dspace, norm_dspace, entropy_dspace
         integer(hid_t) :: comp_grid_dspace_id, comp_grid_dset_id
         integer(hid_t) :: aux_dspace_id, aux_dset_id
         integer(hid_t) :: radius_dspace_id, radius_dset_id
@@ -179,20 +179,20 @@ module hdf5_IO_mod
         chunk_dims_entropy = (/ buffer_size /)
 
          ! Create data space for the entropy data
-        call h5screate_simple_f(1, dims_entropy, norm_dspace, error, maxdims_entropy)
+        call h5screate_simple_f(1, dims_entropy, entropy_dspace, error, maxdims_entropy)
 
         call h5pcreate_f(H5P_DATASET_CREATE_F, plist_entropy, error)
-        call h5pset_chunk_f(plist_norm, 1, chunk_dims_entropy, error)
-        call h5pset_deflate_f(plist_norm, 6, error) 
+        call h5pset_chunk_f(plist_entropy, 1, chunk_dims_entropy, error)
+        call h5pset_deflate_f(plist_entropy, 6, error) 
 
         ! Create the norm dataset 
-        call h5dcreate_f(file_id, "entropy_Norm", H5T_NATIVE_DOUBLE, norm_dspace, entropy_norm_dset_id, error, plist_entropy)
+        call h5dcreate_f(file_id, "entropy_Norm", H5T_NATIVE_DOUBLE, entropy_dspace, entropy_norm_dset_id, error, plist_entropy)
 
         ! Close the dataspace
-        call h5sclose_f(norm_dspace, error)
+        call h5sclose_f(entropy_dspace, error)
 
         ! Close property list
-        call h5pclose_f(plist_norm, error)
+        call h5pclose_f(plist_entropy, error)
 
 
         !##################################################
@@ -295,7 +295,7 @@ module hdf5_IO_mod
         real(dp), dimension(:,:), intent(in) :: l2norm_buffer
         real(dp), dimension(:,:), intent(in) :: h3_x_norm_buffer
         real(dp), dimension(:,:), intent(in) :: h3_y_norm_buffer
-        real(dp), dimension(:,:), intent(in) :: entropy_norm_buffer
+        real(dp), dimension(:), intent(in) :: entropy_norm_buffer
         integer, intent(in) :: buffer_count, Nx, Ny, Nvar
 
         ! Local variables
@@ -311,29 +311,29 @@ module hdf5_IO_mod
         !# Write Solution Data
         !###########################
 
-        new_dims_soln  = (/ int(Nx,8), int(Ny,8), int(Nvar,8), int(nt_written + buffer_count,8) /) ! Append new data after the last set of buffered timesteps
-        start_soln  = (/ 0_8, 0_8, 0_8,  int(nt_written,8) /)         
-        count_soln  = (/ int(Nx,8), int(Ny,8), int(Nvar,8), int(buffer_count,8) /)
+        ! new_dims_soln  = (/ int(Nx,8), int(Ny,8), int(Nvar,8), int(nt_written + buffer_count,8) /) ! Append new data after the last set of buffered timesteps
+        ! start_soln  = (/ 0_8, 0_8, 0_8,  int(nt_written,8) /)         
+        ! count_soln  = (/ int(Nx,8), int(Ny,8), int(Nvar,8), int(buffer_count,8) /)
         
-        ! Memory space must match buffer shape
-        call h5screate_simple_f(4, count_soln, memspace_soln, error)
+        ! ! Memory space must match buffer shape
+        ! call h5screate_simple_f(4, count_soln, memspace_soln, error)
 
-        do p = 1, 6
-            ! Extend dataset
-            call h5dset_extent_f(soln_dset_ids(p), new_dims_soln, error)
+        ! do p = 1, 6
+        !     ! Extend dataset
+        !     call h5dset_extent_f(soln_dset_ids(p), new_dims_soln, error)
 
-            ! Select region in file
-            call h5dget_space_f(soln_dset_ids(p), filespace_soln, error)
-            call h5sselect_hyperslab_f(filespace_soln, H5S_SELECT_SET_F, start_soln, count_soln, error)
+        !     ! Select region in file
+        !     call h5dget_space_f(soln_dset_ids(p), filespace_soln, error)
+        !     call h5sselect_hyperslab_f(filespace_soln, H5S_SELECT_SET_F, start_soln, count_soln, error)
 
-            ! Write the whole (Nx, buffer_count) block
-            call h5dwrite_f(soln_dset_ids(p), H5T_NATIVE_DOUBLE, soln_buffer(p,:,:,:,1:buffer_count), &
-                            count_soln, error, memspace_soln, filespace_soln)
+        !     ! Write the whole (Nx, buffer_count) block
+        !     call h5dwrite_f(soln_dset_ids(p), H5T_NATIVE_DOUBLE, soln_buffer(p,:,:,:,1:buffer_count), &
+        !                     count_soln, error, memspace_soln, filespace_soln)
 
-            call h5sclose_f(filespace_soln, error)
-        end do
+        !     call h5sclose_f(filespace_soln, error)
+        ! end do
 
-        call h5sclose_f(memspace_soln, error)
+        ! call h5sclose_f(memspace_soln, error)
 
 
         !############################
@@ -391,8 +391,8 @@ module hdf5_IO_mod
         call h5dget_space_f(entropy_norm_dset_id, filespace_entropy, hstat)
         call h5sselect_hyperslab_f(filespace_entropy, H5S_SELECT_SET_F, start_entropy, count_entropy, hstat)
 
-        call h5screate_simple_f(2, count_entropy, memspace_entropy, hstat)
-        call h5dwrite_f(entropy_norm_dset_id, H5T_NATIVE_DOUBLE, entropy_norm_buffer(:,1:buffer_count), &
+        call h5screate_simple_f(1, count_entropy, memspace_entropy, hstat)
+        call h5dwrite_f(entropy_norm_dset_id, H5T_NATIVE_DOUBLE, entropy_norm_buffer(1:buffer_count), &
                         count_entropy, hstat, mem_space_id=memspace_entropy, file_space_id=filespace_entropy)
 
         call h5sclose_f(memspace_entropy, hstat)

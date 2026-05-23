@@ -949,6 +949,11 @@ module euler_mod
 
         call compute_sources(this,t,prims,sources)
 
+
+        !#---------------------------------------
+        !# Compute Entropy
+        !#---------------------------------------
+        call compute_entropy(this,prims)
         
         !#---------------------------------------
         !# Construct Fluxes
