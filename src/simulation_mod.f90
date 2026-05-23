@@ -38,8 +38,10 @@ module simulation_mod
         integer, parameter :: buffer_size = 1000
         real(dp), allocatable :: solution_buffer(:,:,:,:,:), du(:,:,:,:), norm(:)
         real(dp) :: time_buffer(buffer_size), l2norm_buffer(3,buffer_size), &
-                    h3_x_norm_buffer(3,buffer_size), h3_y_norm_buffer(3,buffer_size)
+                    h3_x_norm_buffer(3,buffer_size), h3_y_norm_buffer(3,buffer_size), &
+                    entropy_norm_buffer(1,buffer_size)
         real(dp) :: l2_initial(3), h3_x_initial(3), h3_y_initial(3)
+        real(dp), allocatable :: entropy_initial(:,:,:), entropy(:,:,:)
         real(dp) :: norm_ratio
         integer :: buffer_index
         integer :: steps, step_count
@@ -58,14 +60,21 @@ module simulation_mod
         !-----------------------------
 
         ! Allocate buffer and save initial data
+        buffer_index = 1
         allocate(solution_buffer(6, Nx, Ny, Nvar, buffer_size))
         allocate(du(6, 1:Nx, 1:Ny, Nvar)) ! Allocate temproray derivative array
         allocate(norm(Nvar)) ! Allocate norm array
-        buffer_index = 1
+        allocate(entropy_initial(6, 1:Nx, 1:Ny))
+        allocate(entropy(6, 1:Nx, 1:Ny))
+        
         do p = 1,6
             solution_buffer(p,:,:,:, buffer_index) = this%patches(p)%tl_current%soln(1:Nx,1:Ny,:)
+            call this%patches(p)%system%compute_rhs(this%t0,this%patches(p)%tl_current%soln,&
+                                            this%patches(p)%cgrid,p,du(p,:,:,:))! Need to call RHS once to compute entropy
+            entropy_initial(p,:,:) = this%patches(p)%system%entropy
         end do 
 
+        
         ! Compute norms
         call compute_l2_norm_max(this%patches,solution_buffer(:,:,:,:,buffer_index),norm)
         l2norm_buffer(:,buffer_index) = norm
@@ -80,6 +89,10 @@ module simulation_mod
         call compute_l2_norm_max(this%patches,du,norm)
         h3_y_norm_buffer(:,buffer_index) = norm
         h3_y_initial = norm
+
+        ! Compute integral of entropy minus initial value
+        call compute_integral_abs(this%patches,entropy_initial-entropy_initial,norm(1))
+        entropy_norm_buffer(:,buffer_index) = norm(1)
 
         ! Adjust how frequently we save data
         tsave = 0.01_dp ! Save every tsave increments of coordinate time
@@ -178,6 +191,7 @@ module simulation_mod
                 buffer_index = buffer_index + 1
                 do p = 1,6
                     solution_buffer(p,:,:,:, buffer_index) = this%patches(p)%tl_current%soln(1:Nx,1:Ny,:)
+                    entropy(p,:,:) = this%patches(p)%system%entropy ! Update entropy array
                 end do 
 
                 time_buffer(buffer_index) = this%t0
@@ -201,6 +215,11 @@ module simulation_mod
                 h3_y_norm_buffer(:,buffer_index) = norm
 
 
+                ! Compute integral of entropy minus initial value
+                call compute_integral_abs(this%patches,entropy-entropy_initial,norm(1))
+                entropy_norm_buffer(:,buffer_index) = norm(1)
+
+
                 ! If norms ratios pass threshold, end simulation
                 ! H3_ratio = (h3_x_norm_buffer(1,buffer_index)**(2) + h3norm_buffer(2,buffer_index)**(2))/((h3_initial(1)**(2) + h3_initial(2)**(2)))
                 norm_ratio = ((h3_x_norm_buffer(1,buffer_index)**(2) + h3_x_norm_buffer(2,buffer_index)**(2)+ h3_x_norm_buffer(3,buffer_index)**(2) &
@@ -209,53 +228,53 @@ module simulation_mod
                 
 
                 ! Save parameter values and outcome to csv file            
-                if (norm_ratio >= 1e5_dp) then
+                ! if (norm_ratio >= 1e5_dp) then
 
-                    print *, "Shock threshold met"
-                    ! outcome = 1 ! outcome = 1 for shock
-                    ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
-                    !     action="write", position="append")
-                    ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
-                    !         Nx, aux1, aux2, aux3, outcome
+                !     print *, "Shock threshold met"
+                !     ! outcome = 1 ! outcome = 1 for shock
+                !     ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                !     !     action="write", position="append")
+                !     ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                !     !         Nx, aux1, aux2, aux3, outcome
 
-                    close(10)
-                    exit
+                !     close(10)
+                !     exit
 
-                else if (norm_ratio <= 1e-5_dp) then
+                ! else if (norm_ratio <= 1e-5_dp) then
 
-                    print *, "Stability threshold met"
-                    ! outcome = 2 ! outcome = 2 for stability
-                    ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
-                    !     action="write", position="append")
-                    ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
-                    !         Nx, aux1, aux2, aux3, outcome
+                !     print *, "Stability threshold met"
+                !     ! outcome = 2 ! outcome = 2 for stability
+                !     ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                !     !     action="write", position="append")
+                !     ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                !     !         Nx, aux1, aux2, aux3, outcome
 
-                    close(10)
-                    exit
+                !     close(10)
+                !     exit
 
-                end if
+                ! end if
 
 
-                ! End simulation after 2.5 hours of computing time
-                call system_clock(end)
-                if (real(end - beginning)/real(rate) > 9000.0_dp) then
-                    print *, "Computing time exceeded without outcome"
-                    print *, "Ending simulation...."
+                ! ! End simulation after 2.5 hours of computing time
+                ! call system_clock(end)
+                ! if (real(end - beginning)/real(rate) > 9000.0_dp) then
+                !     print *, "Computing time exceeded without outcome"
+                !     print *, "Ending simulation...."
 
-                    ! outcome = 0 ! outcome = 0 for time out
-                    ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
-                    !     action="write", position="append")
-                    ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
-                    !         Nx, aux1, aux2, aux3, outcome
+                !     ! outcome = 0 ! outcome = 0 for time out
+                !     ! open(unit=10, file="parameter_sweep.csv", status="unknown", &
+                !     !     action="write", position="append")
+                !     ! write(10, '(i0, ",", f10.6, ",", f10.6, ",", f10.6, ",", i0)') &
+                !     !         Nx, aux1, aux2, aux3, outcome
 
-                    close(10)
-                    exit
+                !     close(10)
+                !     exit
 
-                end if
+                ! end if
                 
                 ! Save buffer array to file when full
                 if (buffer_index == buffer_size) then
-                    call write_to_hdf(solution_buffer,time_buffer,l2norm_buffer,h3_x_norm_buffer,h3_y_norm_buffer,buffer_index,Nx,Ny,Nvar)
+                    call write_to_hdf(solution_buffer,time_buffer,l2norm_buffer,h3_x_norm_buffer,h3_y_norm_buffer,entropy_norm_buffer,buffer_index,Nx,Ny,Nvar)
                     buffer_index = 0
                 end if
                 
@@ -266,7 +285,7 @@ module simulation_mod
 
         ! Save any remaining data in buffer array
         if (buffer_index > 0) then
-            call write_to_hdf(solution_buffer,time_buffer,l2norm_buffer,h3_x_norm_buffer,h3_y_norm_buffer,buffer_index,Nx,Ny,Nvar)
+            call write_to_hdf(solution_buffer,time_buffer,l2norm_buffer,h3_x_norm_buffer,h3_y_norm_buffer,entropy_norm_buffer,buffer_index,Nx,Ny,Nvar)
         end if
 
         ! Close HDF file

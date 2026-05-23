@@ -101,7 +101,7 @@ prims = compute_primitives(soln)
 # Select variable to plot
 #------------------------------------------
 
-var = 0
+var = 1
 
 print(soln.shape)
 
@@ -267,7 +267,7 @@ def computeH3yxnorm(f,dx):
 # Plot norms
 #-----------------------------------------
 
-# l2norm_mu = computel2norm(prims[:,:,0,:,:],dx)
+l2norm_mu = computel2norm(prims[:,:,0,:,:],dx)
 # h3xnorm_mu = computeH3xnorm(soln[:,:,0,:,:],dx)
 # h3ynorm_mu = computeH3ynorm(soln[:,:,0,:,:],dx)
 # h3xynorm_mu = computeH3xynorm(soln[:,:,0,:,:],dx)
@@ -299,19 +299,23 @@ norm_ratio = (h3_sum_x + h3_sum_y)/(l2_sum)
 H3_ratio = (h3_sum_x + h3_sum_y)
 
 
-plt.plot(t,l2_sum[:],label='L2 Norm')
-plt.plot(t,l2norm[:,1],label='L2 Norm u2')
-plt.plot(t,l2norm[:,2],label='L2 Norm u3')
+# plt.plot(t,l2_sum[:],label='L2 Norm')
+# plt.plot(t,l2norm_mu[:],label='L2 Norm mu')
+# plt.plot(t,l2norm[:,0],label='L2 Norm T^00')
+# plt.plot(t,h3_y_norm[:,0],label='H3 y Norm mu')
+# plt.plot(t,l2norm[:,1],label='L2 Norm u2')
+# plt.plot(t,l2norm[:,2],label='L2 Norm u3')
 # plt.plot(t,h3_sum_x[:],label='H3 x norm')
 # plt.plot(t,h3_sum_y[:],label='H3 y Norm')
+# plt.plot(t,np.max(np.abs(prims[:,:,0,:,:,]),axis=(0,2,3)),label='Max of Density')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 y-x')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 x-y')
 # plt.plot(t,norm_ratio_py/norm_ratio_py[0],label='Norm ratio python')
-plt.plot(t,norm_ratio/norm_ratio[0],label='Norm ratio')
-plt.plot(t,H3_ratio/H3_ratio[0],label='H3 ratio')
-plt.legend()
-plt.yscale('log')
-plt.show()
+# plt.plot(t,norm_ratio/norm_ratio[0],label='Norm ratio')
+# plt.plot(t,H3_ratio/H3_ratio[0],label='H3 ratio')
+# plt.legend()
+# plt.yscale('log')
+# plt.show()
 
 
 #------------------------------------------
@@ -322,16 +326,16 @@ plt.show()
 vmin = soln[:,:,var,:,:].min()
 vmax = soln[:,:,var,:,:].max()
 
-# vmin = prims[:,100,var,:,:].min()
-# vmax = prims[:,100,var,:,:].max()
+# # vmin = prims[:,100,var,:,:].min()
+# # vmax = prims[:,100,var,:,:].max()
 
-# Create contour levels
-# levels = np.linspace(vmin, vmax, 50)
+# # Create contour levels
+# # levels = np.linspace(vmin, vmax, 50)
 
-# Create figure and axis
-# fig, ax = plt.subplots()
+# # Create figure and axis
+# # fig, ax = plt.subplots()
 
-j = 0
+# j = 0
 for i in range(np.shape(t)[0]):
 
     
@@ -348,8 +352,8 @@ for i in range(np.shape(t)[0]):
 
     # Create contour levels
     levels = np.linspace(vmin, vmax, 30)
-    # levels = np.linspace(0, 2.5, 30)
-    # levels = np.linspace(-1, 1, 60)
+    # levels = np.linspace(0, 2, 30)
+    # levels = np.linspace(-0.2, 0.2, 30)
 
     # "Conserved" Variables
     plt.contourf(x_coords.T,y_coords.T,soln[0,i,var,:,:].T, levels=levels)

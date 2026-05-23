@@ -5,7 +5,7 @@ module hdf5_IO_mod
     use hdf5
     implicit none
 
-    integer(hid_t) :: file_id, time_dset_id, l2norm_dset_id, h3_x_norm_dset_id, h3_y_norm_dset_id
+    integer(hid_t) :: file_id, time_dset_id, l2norm_dset_id, h3_x_norm_dset_id, h3_y_norm_dset_id, entropy_norm_dset_id
     integer(hid_t) :: patch_group_ids(6), soln_dset_ids(6)
     integer :: error
     integer :: nt_written = 0 ! Number of timesteps saved to file
@@ -169,6 +169,23 @@ module hdf5_IO_mod
         call h5pclose_f(plist_norm, error)
 
 
+         ! Create data space for the norm data
+        call h5screate_simple_f(2, dims_norm, norm_dspace, error, maxdims_norm)
+
+        call h5pcreate_f(H5P_DATASET_CREATE_F, plist_norm, error)
+        call h5pset_chunk_f(plist_norm, 2, chunk_dims_norm, error)
+        call h5pset_deflate_f(plist_norm, 6, error) 
+
+        ! Create the norm dataset 
+        call h5dcreate_f(file_id, "entropy_Norm", H5T_NATIVE_DOUBLE, norm_dspace, entropy_norm_dset_id, error, plist_norm)
+
+        ! Close the dataspace
+        call h5sclose_f(norm_dspace, error)
+
+        ! Close property list
+        call h5pclose_f(plist_norm, error)
+
+
         !##################################################
         !# Create time dataset
         !##################################################
@@ -262,13 +279,14 @@ module hdf5_IO_mod
     !####################################################
     !# Write solution buffer to HDF file
     !####################################################
-    subroutine write_to_hdf(soln_buffer,time_buffer,l2norm_buffer,h3_x_norm_buffer,h3_y_norm_buffer,buffer_count,Nx,Ny,Nvar)
+    subroutine write_to_hdf(soln_buffer,time_buffer,l2norm_buffer,h3_x_norm_buffer,h3_y_norm_buffer,entropy_norm_buffer,buffer_count,Nx,Ny,Nvar)
         implicit none
         real(dp), dimension(:,:,:,:,:), intent(in) :: soln_buffer !(6, Nx, Ny, Nvar, buffer_count)
         real(dp), dimension(:), intent(in) :: time_buffer
         real(dp), dimension(:,:), intent(in) :: l2norm_buffer
         real(dp), dimension(:,:), intent(in) :: h3_x_norm_buffer
         real(dp), dimension(:,:), intent(in) :: h3_y_norm_buffer
+        real(dp), dimension(:,:), intent(in) :: entropy_norm_buffer
         integer, intent(in) :: buffer_count, Nx, Ny, Nvar
 
         ! Local variables
@@ -350,6 +368,19 @@ module hdf5_IO_mod
 
         call h5sclose_f(memspace_norm, hstat)
         call h5sclose_f(filespace_norm, hstat)
+
+
+        ! Save entropy norm data
+        call h5dset_extent_f(entropy_norm_dset_id, new_dims_norm, hstat)
+        call h5dget_space_f(entropy_norm_dset_id, filespace_norm, hstat)
+        call h5sselect_hyperslab_f(filespace_norm, H5S_SELECT_SET_F, start_norm, count_norm, hstat)
+
+        call h5screate_simple_f(2, count_norm, memspace_norm, hstat)
+        call h5dwrite_f(entropy_norm_dset_id, H5T_NATIVE_DOUBLE, entropy_norm_buffer(:,1:buffer_count), &
+                        count_norm, hstat, mem_space_id=memspace_norm, file_space_id=filespace_norm)
+
+        call h5sclose_f(memspace_norm, hstat)
+        call h5sclose_f(filespace_norm, hstat)
         
         !############################
         !# Write Time Data
@@ -393,6 +424,7 @@ module hdf5_IO_mod
         call h5dclose_f(l2norm_dset_id, error)
         call h5dclose_f(h3_x_norm_dset_id, error)
         call h5dclose_f(h3_y_norm_dset_id, error)
+        call h5dclose_f(entropy_norm_dset_id, error)
 
         ! Close time dataset
         call h5dclose_f(time_dset_id, error)

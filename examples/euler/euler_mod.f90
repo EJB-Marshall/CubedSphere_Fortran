@@ -54,6 +54,9 @@ module euler_mod
         this%sigma = aux2
 
 
+        allocate(this%entropy(1:Nx,1:Nx)) ! Entropy function
+
+
         ! Initialise certain grid expressions
 
         dx = (2.0_dp*pi/4.0_dp)/(real(Nx,dp))
@@ -786,54 +789,53 @@ module euler_mod
     !# Compute Entropy
     !########################################################
 
-    ! subroutine compute_entropy(this,prims)
-    !     implicit none
-    !     class(euler), intent(inout) :: this
-    !     real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
-    !     real(dp) :: entropy(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz)
-    !     real(dp) :: mu, u2, u3, Gamma2
-    !     real(dp) :: X, Y, C, D, delta, C4, D4, delta3
-    !     real(dp) :: h_22, h_23, h_33, det_h
-    !     integer :: i, j
+    subroutine compute_entropy(this,prims)
+        implicit none
+        class(euler), intent(inout) :: this
+        real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
+        real(dp) :: mu, u2, u3, Gamma2
+        real(dp) :: X, Y, C, D, delta, C4, D4, delta3
+        real(dp) :: h_22, h_23, h_33, det_h
+        integer :: i, j
 
 
-    !     do j = 1-Ngz, Ny+Ngz
-    !         do i = 1-Ngz, Nx+Ngz
+        do j = 1-Ngz, Ny+Ngz
+            do i = 1-Ngz, Nx+Ngz
 
-    !             mu = prims(i,j,1)
-    !             u2 = prims(i,j,2)
-    !             u3 = prims(i,j,3)
-
-
-    !             ! Define X,Y coordinate expressions
-    !             X = this%X_Centre(i,j)
-    !             Y = this%Y_Centre(i,j)
-    !             delta = 1.0_dp + X*X + Y*Y
-    !             C = sqrt(1.0_dp + X*X)
-    !             D = sqrt(1.0_dp + Y*Y)
-    !             C4 = C*C*C*C
-    !             D4 = D*D*D*D
-    !             delta3 = delta*delta*delta
-
-    !             ! Metric covariant components 
-    !             h_22 = R**(2)*(D*D*C4)/(delta*delta)
-    !             h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
-    !             h_33 = R**(2)*(C*C*D4)/(delta*delta)
-
-    !             ! Compute Lorentz Factor
-    !             Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
-
-    !             ! Metric determinant
-    !             det_h = R**(4)*(C4*D4)/(delta3)
-
-    !             ! Compute the entropy
-    !             entropy(i,j) = sqrt(Gamma2)*mu**(1.0_dp/(1.0_dp + this%K))*sqrt(det_h)
-
-    !         end do
-    !     end do
+                mu = prims(i,j,1)
+                u2 = prims(i,j,2)
+                u3 = prims(i,j,3)
 
 
-    ! end subroutine compute_entropy
+                ! Define X,Y coordinate expressions
+                X = this%X_Centre(i,j)
+                Y = this%Y_Centre(i,j)
+                delta = 1.0_dp + X*X + Y*Y
+                C = sqrt(1.0_dp + X*X)
+                D = sqrt(1.0_dp + Y*Y)
+                C4 = C*C*C*C
+                D4 = D*D*D*D
+                delta3 = delta*delta*delta
+
+                ! Metric covariant components 
+                h_22 = R**(2)*(D*D*C4)/(delta*delta)
+                h_23 = R**(2)*(-X*Y*C*C*D*D)/(delta*delta)
+                h_33 = R**(2)*(C*C*D4)/(delta*delta)
+
+                ! Compute Lorentz Factor
+                Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
+
+                ! Metric determinant
+                det_h = R**(4)*(C4*D4)/(delta3)
+
+                ! Compute the entropy
+                this%entropy(i,j) = sqrt(Gamma2)*mu**(1.0_dp/(1.0_dp + this%K)) ! Not including determinant here...
+
+            end do
+        end do
+
+
+    end subroutine compute_entropy
 
 
     !########################################################

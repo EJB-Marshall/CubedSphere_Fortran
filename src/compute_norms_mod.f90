@@ -20,7 +20,7 @@ module compute_norms_mod
     subroutine compute_l2_norm(patches,soln_array,norm)
         implicit none
         type(patch), intent(in) :: patches(6)
-        real(dp), intent(in) :: soln_array(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
+        real(dp), intent(in) :: soln_array(6,1:Nx,1:Ny,patches(1)%system%Nvar)
         real(dp), allocatable, intent(out) :: norm(:)
         real(dp) :: X, Y, D, C, delta ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
@@ -95,7 +95,7 @@ module compute_norms_mod
     subroutine compute_l1_norm(patches,soln_array,norm)
         implicit none
         type(patch), intent(in) :: patches(6)
-        real(dp), intent(in) :: soln_array(6,1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,patches(1)%system%Nvar)
+        real(dp), intent(in) :: soln_array(6,1:Nx,1:Ny,patches(1)%system%Nvar)
         real(dp), allocatable, intent(out) :: norm(:)
         real(dp) :: X, Y, D, C, delta ! Coordinate expressions
         real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
@@ -160,6 +160,49 @@ module compute_norms_mod
             end do
 
     end subroutine compute_l1_norm
+
+
+    subroutine compute_integral_abs(patches,soln_array,norm)
+        implicit none
+        type(patch), intent(in) :: patches(6)
+        real(dp), intent(in) :: soln_array(6,1:Nx,1:Ny)
+        real(dp), intent(out) :: norm
+        real(dp) :: X, Y, D, C, delta ! Coordinate expressions
+        real(dp) :: h_22, h_23, h_33 ! 3-Metric covariant components
+        real(dp) :: det_h ! 3-determinant
+        integer :: i, j, p
+
+                
+        norm = 0.0_dp
+        do p = 1,6
+            do j = 1,Ny
+                do i = 1,Nx
+
+
+                    ! Define X,Y coordinate expressions
+                    X = tan(patches(p)%cgrid%coordinates_x(i,j)) 
+                    Y = tan(patches(p)%cgrid%coordinates_y(i,j)) ! Need the y coordinate at cell boundaries 
+                    delta = 1.0_dp +X*X + Y*Y
+                    C = sqrt(1.0_dp + X*X)
+                    D = sqrt(1.0_dp + Y*Y)
+
+                    ! Metric covariant components 
+                    h_22 = R**2*(D**(2)*C**(4))/(delta**(2))
+                    h_23 = R**2*(-X*Y*C**(2)*D**(2))/(delta**(2))
+                    h_33 = R**2*(C**(2)*D**(4))/(delta**(2))
+                    det_h = R**4*(C**(4)*D**(4))/((delta)**(3))
+
+
+                    ! Compute Norms of Entropy
+                    norm = norm + patches(p)%cgrid%dx**(2)*soln_array(p,i,j)*sqrt(det_h) !
+
+                end do
+            end do
+        end do
+
+        norm = abs(norm)
+
+    end subroutine compute_integral_abs
 
     !---------------------------------------------------------------------------------
     ! Compute norm on each patch individually, then take maximum over all patches

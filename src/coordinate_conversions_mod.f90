@@ -75,8 +75,9 @@ module coordinate_conversions_mod
 
         xp = acos(zcart/rho) !Theta coordinate 
 
-        if (abs(rho-R)>1e-14_dp) then
+        if (abs(rho-R)>1e-13_dp) then
             print *, "Computed and assigned radius disagree!"
+            print *, abs(rho-R)
             print *, "Closing simulation..."
 
             stop

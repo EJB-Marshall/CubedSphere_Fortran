@@ -5,7 +5,7 @@ import h5py
 
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/test_run.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/test_run_N50_K0p2_Sigma0p9.hdf5', 'r')
 
 # Load solution data
 patch_1 = Output_1['Patch_1/Solution_Array'][:,:,:,:]
@@ -34,6 +34,7 @@ print(f'Sigma = {sigma}')
 l2norm = Output_1['L2_Norm']
 h3_x_norm = Output_1['H3_x_Norm']
 h3_y_norm = Output_1['H3_y_Norm']
+entropy_norm = Output_1['entropy_Norm']
 
 ### Load time data and computational coordinates 
 t = Output_1['Time'][:]
@@ -213,13 +214,24 @@ def Dx3(f,dx,direc):
     
     return df
 
+
+def computel2norm_sum(f,dx):
+    """This function outputs a vector whose 
+    ith entry is the L2 norm at timestep i"""
+    l2norm = np.zeros_like(f[1,:,1,1])
+    for i in range(0,np.shape(f)[1]):
+        for p in range(6):
+            l2norm[i] += dx**2*np.sum(f[p,i,:,:]**2*sqrt_g)
+            # l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
+    return np.sqrt(l2norm)
+
 def computel2norm(f,dx):
     """This function outputs a vector whose 
     ith entry is the L2 norm at timestep i"""
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(f[p,i,:,:]**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(f[p,i,:,:]**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
@@ -229,7 +241,7 @@ def computeH3xnorm(f,dx):
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,1)**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,1)**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
@@ -239,7 +251,7 @@ def computeH3ynorm(f,dx):
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,2)**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx3(f[p,i,:,:].T,dx,2)**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
@@ -249,7 +261,7 @@ def computeH3xynorm(f,dx):
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx(Dx2(f[p,i,:,:].T,dx,1),dx,2)**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx(Dx2(f[p,i,:,:].T,dx,1),dx,2)**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
@@ -259,15 +271,18 @@ def computeH3yxnorm(f,dx):
     l2norm = np.zeros_like(f[1,:,1,1])
     for i in range(0,np.shape(f)[1]):
         for p in range(6):
-            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx(Dx2(f[p,i,:,:].T,dx,2),dx,1)**2))
+            l2norm_tmp = np.sqrt(dx**2*np.sum(Dx(Dx2(f[p,i,:,:].T,dx,2),dx,1)**2*sqrt_g))
             l2norm[i] = np.maximum(l2norm[i],l2norm_tmp)
     return l2norm
 
 #-----------------------------------------
 # Plot norms
 #-----------------------------------------
+# val = np.zeros_like(prims)
+# for i in range(np.shape(t)[0]):
+#     val[:,i,0,:,:] = prims[:,i,0,:,:]-prims[:,-1,0,:,:]
 
-# l2norm_mu = computel2norm(soln[:,:,0,:,:],dx)
+# l2norm_mu = computel2norm_sum(prims[:,:,0,:,:],dx)
 # h3xnorm_mu = computeH3xnorm(soln[:,:,0,:,:],dx)
 # h3ynorm_mu = computeH3ynorm(soln[:,:,0,:,:],dx)
 # h3xynorm_mu = computeH3xynorm(soln[:,:,0,:,:],dx)
@@ -299,9 +314,10 @@ norm_ratio = (h3_sum_x + h3_sum_y)/(l2_sum)
 
 
 
-plt.plot(t,l2_sum[:],label='L2 Norm')
-plt.plot(t,h3_sum_x[:],label='H3 x norm')
-plt.plot(t,h3_sum_y[:],label='H3 y Norm')
+# plt.plot(t,l2_sum[:],label='L2 Norm')
+plt.plot(t,h3_sum_x[:]/h3_sum_x[0],label='H3 x norm')
+plt.plot(t,h3_sum_y[:]/h3_sum_y[0],label='H3 y Norm')
+plt.plot(t,l2norm_mu[:],label='L2 Norm')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 y-x')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 x-y')
 # plt.plot(t,norm_ratio_py/norm_ratio_py[0],label='Norm ratio python')
@@ -322,10 +338,10 @@ plt.show()
 # vmin = prims[:,100,var,:,:].min()
 # vmax = prims[:,100,var,:,:].max()
 
-# Create contour levels
+# # Create contour levels
 # levels = np.linspace(vmin, vmax, 50)
 
-# Create figure and axis
+# # Create figure and axis
 # fig, ax = plt.subplots()
 
 # j = 0
@@ -336,15 +352,15 @@ plt.show()
 #     # for coll in ax.collections:
 #     #     coll.remove()
 
-#     vmin = soln[:,i,var,:,:].min()
-#     vmax = soln[:,i,var,:,:].max()
+#     # vmin = soln[:,i,var,:,:].min()
+#     # vmax = soln[:,i,var,:,:].max()
 
 #     # vmin = prims[:,i,var,:,:].min()
 #     # vmax = prims[:,i,var,:,:].max()
     
 
 #     # Create contour levels
-#     levels = np.linspace(vmin, vmax, 30)
+#     # levels = np.linspace(vmin, vmax, 30)
 #     # levels = np.linspace(0, 2.5, 30)
 #     # levels = np.linspace(-1, 1, 60)
 

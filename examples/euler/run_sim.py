@@ -51,7 +51,7 @@ Ngz = 3
 
 nml_2 = "&Sim_Params"
 t0 = 0.0
-tend = 5.0
+tend = 15.0
 filename = args.f
 R = args.R
 
