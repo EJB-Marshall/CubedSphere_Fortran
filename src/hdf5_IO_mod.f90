@@ -31,7 +31,8 @@ module hdf5_IO_mod
         integer(hsize_t), dimension(2) :: dims_coords, grid_dims
         integer(hsize_t), dimension(1) :: dims_time, maxdims_time, chunk_dims_time
         integer(hsize_t), dimension(2) :: dims_norm, maxdims_norm, chunk_dims_norm
-        integer(hid_t) :: plist_soln, plist_time, plist_norm  ! Property list for chunking
+        integer(hsize_t), dimension(1) :: dims_entropy, maxdims_entropy, chunk_dims_entropy
+        integer(hid_t) :: plist_soln, plist_time, plist_norm, plist_entropy  ! Property list for chunking
         integer(hid_t) :: soln_dspace_id, coord_dspace_id, coord_dset_id, time_dspace, norm_dspace
         integer(hid_t) :: comp_grid_dspace_id, comp_grid_dset_id
         integer(hid_t) :: aux_dspace_id, aux_dset_id
@@ -169,15 +170,23 @@ module hdf5_IO_mod
         call h5pclose_f(plist_norm, error)
 
 
-         ! Create data space for the norm data
-        call h5screate_simple_f(2, dims_norm, norm_dspace, error, maxdims_norm)
+        !############################################
+        !# Create entropy dataset
+        !############################################
 
-        call h5pcreate_f(H5P_DATASET_CREATE_F, plist_norm, error)
-        call h5pset_chunk_f(plist_norm, 2, chunk_dims_norm, error)
+        dims_entropy = (/0 /)
+        maxdims_entropy= (/H5S_UNLIMITED_F /)
+        chunk_dims_entropy = (/ buffer_size /)
+
+         ! Create data space for the entropy data
+        call h5screate_simple_f(1, dims_entropy, norm_dspace, error, maxdims_entropy)
+
+        call h5pcreate_f(H5P_DATASET_CREATE_F, plist_entropy, error)
+        call h5pset_chunk_f(plist_norm, 1, chunk_dims_entropy, error)
         call h5pset_deflate_f(plist_norm, 6, error) 
 
         ! Create the norm dataset 
-        call h5dcreate_f(file_id, "entropy_Norm", H5T_NATIVE_DOUBLE, norm_dspace, entropy_norm_dset_id, error, plist_norm)
+        call h5dcreate_f(file_id, "entropy_Norm", H5T_NATIVE_DOUBLE, norm_dspace, entropy_norm_dset_id, error, plist_entropy)
 
         ! Close the dataspace
         call h5sclose_f(norm_dspace, error)
@@ -294,8 +303,9 @@ module hdf5_IO_mod
         integer(hsize_t), dimension(4) :: new_dims_soln, start_soln, count_soln
         integer(hsize_t), dimension(2) :: new_dims_norm, start_norm, count_norm
         integer(hsize_t), dimension(1) :: new_dims_time, start_time, count_time
+        integer(hsize_t), dimension(1) :: new_dims_entropy, start_entropy, count_entropy
         integer(hid_t) :: memspace_soln, filespace_soln, memspace_time, filespace_time, &
-                        memspace_norm, filespace_norm
+                        memspace_norm, filespace_norm, memspace_entropy, filespace_entropy
 
         !############################
         !# Write Solution Data
@@ -369,18 +379,24 @@ module hdf5_IO_mod
         call h5sclose_f(memspace_norm, hstat)
         call h5sclose_f(filespace_norm, hstat)
 
+        !############################
+        !# Write Entropy Data
+        !###########################
+        new_dims_entropy = (/ int(nt_written + buffer_count,8) /)
+        start_entropy  = (/ int(nt_written,8) /)
+        count_entropy  = (/ int(buffer_count,8) /)
 
         ! Save entropy norm data
-        call h5dset_extent_f(entropy_norm_dset_id, new_dims_norm, hstat)
-        call h5dget_space_f(entropy_norm_dset_id, filespace_norm, hstat)
-        call h5sselect_hyperslab_f(filespace_norm, H5S_SELECT_SET_F, start_norm, count_norm, hstat)
+        call h5dset_extent_f(entropy_norm_dset_id, new_dims_entropy, hstat)
+        call h5dget_space_f(entropy_norm_dset_id, filespace_entropy, hstat)
+        call h5sselect_hyperslab_f(filespace_entropy, H5S_SELECT_SET_F, start_entropy, count_entropy, hstat)
 
-        call h5screate_simple_f(2, count_norm, memspace_norm, hstat)
+        call h5screate_simple_f(2, count_entropy, memspace_entropy, hstat)
         call h5dwrite_f(entropy_norm_dset_id, H5T_NATIVE_DOUBLE, entropy_norm_buffer(:,1:buffer_count), &
-                        count_norm, hstat, mem_space_id=memspace_norm, file_space_id=filespace_norm)
+                        count_entropy, hstat, mem_space_id=memspace_entropy, file_space_id=filespace_entropy)
 
-        call h5sclose_f(memspace_norm, hstat)
-        call h5sclose_f(filespace_norm, hstat)
+        call h5sclose_f(memspace_entropy, hstat)
+        call h5sclose_f(filespace_entropy, hstat)
         
         !############################
         !# Write Time Data

@@ -5,7 +5,7 @@ import h5py
 
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/test_run_N50_K0p2_Sigma0p9.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/test_N50_K0p2_sigma0p9.hdf5', 'r')
 
 # Load solution data
 patch_1 = Output_1['Patch_1/Solution_Array'][:,:,:,:]
@@ -313,17 +313,18 @@ l2_sum = l2norm[:,0]**2 + l2norm[:,1]**2 + l2norm[:,2]**2
 norm_ratio = (h3_sum_x + h3_sum_y)/(l2_sum)
 
 
-
+print(entropy_norm.shape)
 # plt.plot(t,l2_sum[:],label='L2 Norm')
-plt.plot(t,h3_sum_x[:]/h3_sum_x[0],label='H3 x norm')
-plt.plot(t,h3_sum_y[:]/h3_sum_y[0],label='H3 y Norm')
-plt.plot(t,l2norm_mu[:],label='L2 Norm')
+# plt.plot(t,h3_sum_x[:]/h3_sum_x[0],label='H3 x norm')
+# plt.plot(t,h3_sum_y[:]/h3_sum_y[0],label='H3 y Norm')
+plt.plot(t,entropy_norm[0],label='Entropy norm')
+# plt.plot(t,l2norm_mu[:],label='L2 Norm')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 y-x')
 # plt.plot(t,h3_sum_yx,label='Mixed h3 x-y')
 # plt.plot(t,norm_ratio_py/norm_ratio_py[0],label='Norm ratio python')
-plt.plot(t,norm_ratio/norm_ratio[0],label='Norm ratio')
+# plt.plot(t,norm_ratio/norm_ratio[0],label='Norm ratio')
 plt.legend()
-plt.yscale('log')
+# plt.yscale('log')
 plt.show()
 
 
