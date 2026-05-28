@@ -194,7 +194,7 @@ module compute_norms_mod
 
 
                     ! Compute Norms of Entropy
-                    norm = norm + patches(p)%cgrid%dx**(2)*soln_array(p,i,j)*sqrt(det_h) !
+                    norm = norm + patches(p)%cgrid%dx**(2)*soln_array(p,i,j) !*sqrt(det_h) !
 
                 end do
             end do

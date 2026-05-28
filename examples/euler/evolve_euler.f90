@@ -81,7 +81,6 @@ call initialise_euler_data(patches)
 
 
 
-
 !Initialise simulation
 call initialise_simulation(patches,0.25_dp,t0,tend,filename,euler_simulation)
 

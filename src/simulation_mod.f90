@@ -69,8 +69,7 @@ module simulation_mod
         
         do p = 1,6
             solution_buffer(p,:,:,:, buffer_index) = this%patches(p)%tl_current%soln(1:Nx,1:Ny,:)
-            call this%patches(p)%system%compute_rhs(this%t0,this%patches(p)%tl_current%soln,&
-                                            this%patches(p)%cgrid,p,du(p,:,:,:))! Need to call RHS once to compute entropy
+            call this%patches(p)%system%compute_entropy(this%patches(p)%cgrid, this%patches(p)%tl_current%soln)! Need to call RHS once to compute entropy
             entropy_initial(p,:,:) = this%patches(p)%system%entropy
         end do 
 
@@ -191,7 +190,10 @@ module simulation_mod
                 buffer_index = buffer_index + 1
                 do p = 1,6
                     solution_buffer(p,:,:,:, buffer_index) = this%patches(p)%tl_current%soln(1:Nx,1:Ny,:)
-                    entropy(p,:,:) = this%patches(p)%system%entropy ! Update entropy array
+                    ! entropy(p,:,:) = this%patches(p)%system%entropy ! Update entropy array
+                    ! Recompute entropy from the final accepted solution, not from the last RK stage
+                    call this%patches(p)%system%compute_entropy(this%patches(p)%cgrid,this%patches(p)%tl_current%soln)
+                    entropy(p,:,:) = this%patches(p)%system%entropy(1:Nx,1:Ny) - entropy_initial(p,:,:)
                 end do 
 
                 time_buffer(buffer_index) = this%t0
@@ -216,7 +218,7 @@ module simulation_mod
 
 
                 ! Compute integral of entropy minus initial value
-                call compute_integral_abs(this%patches,entropy-entropy_initial,norm(1))
+                call compute_integral_abs(this%patches,entropy,norm(1))
                 entropy_norm_buffer(buffer_index) = norm(1)
 
 

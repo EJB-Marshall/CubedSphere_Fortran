@@ -5,7 +5,7 @@ import h5py
 
 
 ### Load HDF File
-Output_1 = h5py.File('../HDF_Files/test_N50_K0p2_sigma0p9.hdf5', 'r')
+Output_1 = h5py.File('../HDF_Files/test_N100_K0p2_sigma0p0.hdf5', 'r')
 
 # Load solution data
 patch_1 = Output_1['Patch_1/Solution_Array'][:,:,:,:]
@@ -102,7 +102,7 @@ def compute_primitives(soln):
 # Select variable to plot
 #------------------------------------------
 
-var = 0
+var = 1
 
 print(soln.shape)
 
@@ -313,9 +313,6 @@ l2_sum = l2norm[:,0]**2 + l2norm[:,1]**2 + l2norm[:,2]**2
 norm_ratio = (h3_sum_x + h3_sum_y)/(l2_sum)
 
 
-print(entropy_norm.shape)
-print(entropy_norm)
-print(t.shape)
 # plt.plot(t,l2_sum[:],label='L2 Norm')
 # plt.plot(t,h3_sum_x[:]/h3_sum_x[0],label='H3 x norm')
 # plt.plot(t,h3_sum_y[:]/h3_sum_y[0],label='H3 y Norm')
@@ -338,8 +335,8 @@ plt.show()
 # vmin = soln[:,100,var,:,:].min()
 # vmax = soln[:,100,var,:,:].max()
 
-# vmin = prims[:,100,var,:,:].min()
-# vmax = prims[:,100,var,:,:].max()
+# # vmin = prims[:,100,var,:,:].min()
+# # vmax = prims[:,100,var,:,:].max()
 
 # # Create contour levels
 # levels = np.linspace(vmin, vmax, 50)
@@ -365,7 +362,7 @@ plt.show()
 #     # Create contour levels
 #     # levels = np.linspace(vmin, vmax, 30)
 #     # levels = np.linspace(0, 2.5, 30)
-#     # levels = np.linspace(-1, 1, 60)
+#     levels = np.linspace(-1, 1, 60)
 
 #     # "Conserved" Variables
 #     plt.contourf(x_coords.T,y_coords.T,soln[0,i,var,:,:].T, levels=levels)
@@ -384,6 +381,7 @@ plt.show()
 #     # plt.contourf(x_coords.T,y_coords.T-2*y_coords.T[-1,-1],prims[5,i,var,:,:].T, levels=levels)
 
 #     plt.title("t = " +str(t[i]))
+#     plt.colorbar
 #     plt.draw()
 #     plt.pause(0.01)
 #     plt.cla()
@@ -464,8 +462,8 @@ plt.show()
 # 3D Plot Fixed Timestep
 #-----------------------------------
 # fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
-# i = 0
-# var = 0
+# i = 5
+# var = 1
 # vmin = soln[:,i,var,:,:].min()
 # vmax = soln[:,i,var,:,:].max()
 # # norm = mpl.colors.Normalize(vmin, vmax)

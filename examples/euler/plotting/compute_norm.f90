@@ -19,12 +19,12 @@ program read_hdf5
     call h5open_f(error)
 
     ! This is the file name of the high-resolution reference solution
-    ref_file = ["convergence_N400_K03_Sigma085"] 
+    ref_file = ["test_N400_K0p2_sigma0p9"] 
 
     ! These are the file names of the lower resolution solutions used to compute error estimates
-    filenames(1) = "convergence_N200_K03_Sigma085"
-    filenames(2) = "convergence_N100_K03_Sigma085"
-    filenames(3) = "convergence_N50_K03_Sigma085" 
+    filenames(1) = "test_N200_K0p2_sigma0p9"
+    filenames(2) = "test_N100_K0p2_sigma0p9"
+    filenames(3) = "test_N50_K0p2_sigma0p9" 
 
     ! Note: error *should* return a negative value when a call is unsuccessful
     ! For further details on the HDF library/functions see: https://davis.lbl.gov/Manuals/HDF5-1.6.5/RM_H5S.html

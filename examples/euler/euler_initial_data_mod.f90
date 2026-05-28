@@ -41,7 +41,7 @@ module euler_initial_data_mod
 
         ! Height and width parameters for Gaussian
         h = 0.1_dp
-        b = 5.0_dp
+        b = 10.0_dp
 
         ! Sound speed parameter (specified from parameters namelist!)
         K = aux1
@@ -83,9 +83,9 @@ module euler_initial_data_mod
                     ! u3 = 0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
                     !         + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
 
-                    if (abs(u2) < 1e-8_dp) then
-                        u2 = 0.0_dp
-                    end if
+                    ! if (abs(u2) < 1e-8_dp) then
+                    !     u2 = 0.0_dp
+                    ! end if
 
                     ! if (abs(u3) < 1e-8_dp) then
                     !     u3 = 0.0_dp

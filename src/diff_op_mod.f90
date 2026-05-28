@@ -316,7 +316,7 @@ module diff_op_mod
         real(dp), parameter :: d0 = 3.0_dp/10.0_dp, d1 = 3.0_dp/5.0_dp, d2 = 1.0_dp/10.0_dp
 
         ! Small parameter to avoid division by zero errors
-        real(dp), parameter :: eps = 1e-16_dp
+        real(dp), parameter :: eps = 1e-6_dp
 
         ! Initialise arrays to zero
         u0 = 0.0_dp
@@ -458,7 +458,7 @@ module diff_op_mod
         ! real(dp), parameter :: d0 = 1.0_dp/10.0_dp, d1 = 3.0_dp/5.0_dp, d2 = 3.0_dp/10.0_dp
 
         ! Small parameter to avoid division by zero errors
-        real(dp), parameter :: eps = 1e-16_dp
+        real(dp), parameter :: eps = 1e-6_dp
 
         ! Initialise arrays to zero
         u0 = 0.0_dp

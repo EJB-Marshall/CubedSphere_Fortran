@@ -28,6 +28,10 @@ module pde_system_mod
     ! Deferred procedures for computing RHS, boundary conditions etc.
     procedure(compute_rhs_interface), deferred :: compute_rhs
 
+
+    ! Deferred procedures for computing RHS, boundary conditions etc.
+    procedure(compute_entropy_interface), deferred :: compute_entropy
+
     !!! If you want non-periodic boundaries on a single patch need to implement via this subroutine
     !!! in the PDE system
     !procedure(apply_BCs_interface), deferred :: apply_BCs
@@ -46,7 +50,7 @@ module pde_system_mod
 
 
     subroutine compute_rhs_interface(this,t,u,cgrid,p_num,dudt)
-        import :: dp, pde_system, grid
+        import dp, pde_system, grid
         implicit none
         class(pde_system), intent(inout) :: this
         type(grid), intent(in) :: cgrid
@@ -56,6 +60,16 @@ module pde_system_mod
         real(dp), intent(out) :: dudt(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,this%Nvar)
 
     end subroutine compute_rhs_interface
+
+
+    subroutine compute_entropy_interface(this,cgrid,cons)
+        import dp, pde_system, grid
+        implicit none
+        class(pde_system), intent(inout) ::  this
+        type(grid), intent(in) :: cgrid
+        real(dp), intent(in) :: cons(1-cgrid%Ngz:cgrid%Nx+cgrid%Ngz,1-cgrid%Ngz:cgrid%Ny+cgrid%Ngz,this%Nvar)
+    
+    end subroutine compute_entropy_interface
 
     !!! This subroutine only needs to implemented if you want non-periodic boundaries
     !!! on a single patch (i.e. reflecting/absorbing boundaries at one edge etc.)

@@ -18,6 +18,7 @@ module euler_mod
 
     procedure :: system_init => euler_init
     procedure :: compute_rhs => euler_compute_rhs
+    procedure :: compute_entropy => euler_compute_entropy
     procedure :: compute_metric_contravariant 
     procedure :: conserved_to_primitive
     procedure :: primitive_to_conserved
@@ -25,7 +26,6 @@ module euler_mod
     procedure :: compute_characteristic_speeds_eta
     procedure :: compute_flux_F1
     procedure :: compute_flux_F2
-    ! procedure :: compute_entropy
 
 
     end type euler
@@ -789,18 +789,21 @@ module euler_mod
     !# Compute Entropy
     !########################################################
 
-    subroutine compute_entropy(this,prims)
+    subroutine euler_compute_entropy(this,cgrid,cons)
         implicit none
         class(euler), intent(inout) :: this
-        real(dp), intent(in) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
+        type(grid), intent(in) :: cgrid
+        real(dp), intent(in) :: cons(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
+        real(dp) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp) :: mu, u2, u3, Gamma2
         real(dp) :: X, Y, C, D, delta, C4, D4, delta3
         real(dp) :: h_22, h_23, h_33, det_h
         integer :: i, j
 
+        call conserved_to_primitive(this,cons,prims)
 
-        do j = 1-Ngz, Ny+Ngz
-            do i = 1-Ngz, Nx+Ngz
+        do j = 1, Ny
+            do i = 1, Nx
 
                 mu = prims(i,j,1)
                 u2 = prims(i,j,2)
@@ -826,16 +829,16 @@ module euler_mod
                 Gamma2 = 1.0_dp/(1.0_dp - (h_22*u2*u2 + 2.0_dp*h_23*u2*u3 + h_33*u3*u3))
 
                 ! Metric determinant
-                det_h = R**(4)*(C4*D4)/(delta3)
+                ! det_h = R**(4)*(C4*D4)/(delta3)
 
                 ! Compute the entropy
-                this%entropy(i,j) = sqrt(Gamma2)*mu**(1.0_dp/(1.0_dp + this%K)) ! Not including determinant here...
+                this%entropy(i,j) = -sqrt(Gamma2)*mu**(1.0_dp/(1.0_dp + this%K)) ! Not including determinant here...
 
             end do
         end do
 
 
-    end subroutine compute_entropy
+    end subroutine euler_compute_entropy
 
 
     !########################################################
@@ -953,7 +956,7 @@ module euler_mod
         !#---------------------------------------
         !# Compute Entropy
         !#---------------------------------------
-        call compute_entropy(this,prims)
+        ! call compute_entropy(this,cgrid,prims)
         
         !#---------------------------------------
         !# Construct Fluxes
