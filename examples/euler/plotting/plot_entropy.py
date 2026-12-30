@@ -11,7 +11,7 @@ import h5py
 # plt.rc('font', size=16)
 
 
-filenames = ['test_N50_K0p2_sigma0p9.hdf5','test_N100_K0p2_sigma0p9.hdf5','test_N200_K0p2_sigma0p9.hdf5']
+filenames = ['test_N50_K0p2_sigma0p9.hdf5','test_N100_K0p2_sigma0p9.hdf5']#,'test_N200_K0p2_sigma0p9.hdf5']
 
 norms = []
 

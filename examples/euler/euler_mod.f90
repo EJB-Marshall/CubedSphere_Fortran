@@ -130,9 +130,10 @@ module euler_mod
     !# Convert Between Primitive and Conserved Variables
     !########################################################
 
-    subroutine conserved_to_primitive(this,cons,prims)
+    subroutine conserved_to_primitive(this,loc,cons,prims)
         implicit none
         class(euler), intent(inout) :: this
+        integer, intent(in) :: loc
         real(dp), intent(in) :: cons(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp), intent(out) :: prims(1-Ngz:Nx+Ngz,1-Ngz:Ny+Ngz,this%Nvar)
         real(dp) :: T_00, T_02, T_03 ! Contravariant components
@@ -153,10 +154,23 @@ module euler_mod
                 T_02 = cons(i,j,2)
                 T_03 = cons(i,j,3)
 
+                ! Initialise X,Y
+                X = 0.0_dp
+                Y = 0.0_dp
 
                 ! Define X,Y coordinate expressions
-                X = this%X_Centre(i,j)
-                Y = this%Y_Centre(i,j)
+                if (loc == 0) then
+                    X = this%X_Centre(i,j) ! Cell centres
+                    Y = this%Y_Centre(i,j)
+                elseif (loc == 1) then
+                    X = this%X_Bdy(i,j)! X interfaces
+                    Y = this%Y_Centre(i,j)
+                else if (loc==2) then
+                    X = this%X_Centre(i,j) 
+                    Y = this%Y_Bdy(i,j) ! Y interfaces
+                end if
+                ! X = this%X_Centre(i,j)
+                ! Y = this%Y_Centre(i,j)
                 delta = 1.0_dp + X*X + Y*Y
                 C = sqrt(1.0_dp + X*X)
                 D = sqrt(1.0_dp + Y*Y)
@@ -176,7 +190,7 @@ module euler_mod
                 ! Primitive recovery
 
                 Gamma2 = (1.0_dp - 2.0_dp*this%K*(1.0_dp + this%K)*Q + sqrt(1.0_dp - 4.0_dp*this%K*Q))&
-                            /(2.0_dp*(1.0_dp - 2.0_dp*(1.0_dp + this%K)*(1.0_dp + this%K)*Q))
+                            /(2.0_dp*(1.0_dp - (1.0_dp + this%K)*(1.0_dp + this%K)*Q))
                 
                 mu = T_00/(Gamma2*(this%K +1.0_dp) -this%K)
 
@@ -295,7 +309,7 @@ module euler_mod
         real(dp) :: exp_sigma
         integer :: i, j
 
-        exp_sigma = exp(((1.0_dp)-this%sigma)*t)
+        exp_sigma = 0.0_dp*exp(((1.0_dp)-this%sigma)*t) +1.0_dp
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -385,7 +399,7 @@ module euler_mod
         real(dp) :: exp_sigma
         integer :: i, j
 
-        exp_sigma = exp((1.0_dp-this%sigma)*t)
+        exp_sigma = 0.0_dp*exp((1.0_dp-this%sigma)*t) +1.0_dp
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -481,7 +495,7 @@ module euler_mod
         real(dp) :: exp_sigma
         integer :: i, j
 
-        exp_sigma = exp((1.0_dp-this%sigma)*t)
+        exp_sigma = 0.0_dp*exp((1.0_dp-this%sigma)*t) +1.0_dp
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -574,7 +588,7 @@ module euler_mod
         real(dp) :: exp_sigma
         integer :: i, j
 
-        exp_sigma = exp((1.0_dp-this%sigma)*t)
+        exp_sigma = 0.0_dp*exp((1.0_dp-this%sigma)*t) +1.0_dp
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -652,7 +666,7 @@ module euler_mod
         real(dp) :: exp_sigma
         integer :: i,j
 
-        exp_sigma = exp((1.0_dp-this%sigma)*t)
+        exp_sigma = 0.0_dp*exp((1.0_dp-this%sigma)*t) +1.0_dp
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz 
@@ -685,7 +699,7 @@ module euler_mod
         real(dp) :: exp_sigma
         integer :: i,j
 
-        exp_sigma = exp((1.0_dp-this%sigma)*t)
+        exp_sigma = 0.0_dp*exp((1.0_dp-this%sigma)*t) +1.0_dp
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz 
@@ -728,7 +742,7 @@ module euler_mod
         real(dp) :: exp_sigma
         integer :: i, j
 
-        exp_sigma = exp((1.0_dp-this%sigma)*t)
+        exp_sigma = 0.0_dp*exp((1.0_dp-this%sigma)*t) +1.0_dp
 
         do j = 1-Ngz, Ny+Ngz
             do i = 1-Ngz, Nx+Ngz
@@ -800,7 +814,7 @@ module euler_mod
         real(dp) :: h_22, h_23, h_33, det_h
         integer :: i, j
 
-        call conserved_to_primitive(this,cons,prims)
+        call conserved_to_primitive(this,0,cons,prims)
 
         do j = 1, Ny
             do i = 1, Nx
@@ -905,9 +919,9 @@ module euler_mod
         ! Initialise time derivative
         dudt(:,:,:) = 0.0_dp
 
-        !#---------------------------------------
+        !#-------------------------------------------------
         !# Compute the determinant and metric components
-        !#---------------------------------------
+        !#-------------------------------------------------
 
         ! Integer powers
         det_h = R**(4)*(1.0_dp + this%X_Centre*this%X_Centre)**(2)&
@@ -916,15 +930,28 @@ module euler_mod
 
         call compute_metric_contravariant(this,hup_22,hup_23,hup_33)
 
-        !#---------------------------------------
-        !# Compute primitive variables
-        !#---------------------------------------
 
-        call conserved_to_primitive(this,u,prims)
+        !#-------------------------------------------------
+        !# Reconstruct Conserved Variables First
+        !#------------------------------------------------
+
+        ! call WENO5_reconstruct(Nvar,cgrid,u,cons_plus_x,cons_minus_x,cons_plus_y,cons_minus_y)
+
+        ! ! Obtain reconstructed primitive variables
+        ! call conserved_to_primitive(this,1,cons_plus_x,prims_plus_x)
+        ! call conserved_to_primitive(this,1,cons_minus_x,prims_minus_x)
+        ! call conserved_to_primitive(this,2,cons_plus_y,prims_plus_y)
+        ! call conserved_to_primitive(this,2,cons_minus_y,prims_minus_y)
+
+        ! ! Primitives at Cell-Centres
+        ! call conserved_to_primitive(this,1,u,prims)
+
+
 
         !#---------------------------------------
-        !# Reconstruct Primitives at Cell Edges
+        !# Reconstruct Primitives First
         !#---------------------------------------
+        call conserved_to_primitive(this,0,u,prims)
 
         ! call linear_reconstruct(Nvar,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
         call WENO5_reconstruct(Nvar,cgrid,prims,prims_plus_x,prims_minus_x,prims_plus_y,prims_minus_y)
@@ -987,8 +1014,8 @@ module euler_mod
         dudt(1:Nx,1:Ny,1) = - 1.0_dp/(dx*sqrt(det_h(1:Nx,1:Ny)))*(flux_F1(1:Nx,1:Ny,1) - flux_F1(0:Nx-1,1:Ny,1)) &
                                 - 1.0_dp/(dy*sqrt(det_h(1:Nx,1:Ny)))*(flux_F2(1:Nx,1:Ny,1) - flux_F2(1:Nx,0:Ny-1,1)) &
                                 + sources(1:Nx,1:Ny,1)  
-                                
-                                
+
+                                                                
         ! T^{02} Evolution
         dudt(1:Nx,1:Ny,2) = - 1.0_dp/(dx*sqrt(det_h(1:Nx,1:Ny)))*(flux_F1(1:Nx,1:Ny,2) - flux_F1(0:Nx-1,1:Ny,2)) &
                                 - 1.0_dp/(dy*sqrt(det_h(1:Nx,1:Ny)))*(flux_F2(1:Nx,1:Ny,2) - flux_F2(1:Nx,0:Ny-1,2)) &

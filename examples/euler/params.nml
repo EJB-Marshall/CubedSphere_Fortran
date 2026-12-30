@@ -1,17 +1,17 @@
 &Grid_Params
-Nx = 200
-Ny = 200
+Nx = 150
+Ny = 150
 Ngz = 3
 /
 
 &Sim_Params
 t0 = 0.000000000000000e+00
-tend = 5.000000000000000e+00
-filename = 'test_N200_K0p2_sigma0p0.hdf5'
+tend = 2.500000000000000e+01
+filename = 'test_KH_run.hdf5'
 R = 1.000000000000000e+00
 /
 &Aux_Params
-aux1 = 2.000000000000000e-01
+aux1 = 3.333000000000000e-01
 aux2 = 0.000000000000000e+00
 aux3 = 0.000000000000000e+00
 /

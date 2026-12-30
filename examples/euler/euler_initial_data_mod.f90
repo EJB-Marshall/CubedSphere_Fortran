@@ -3,6 +3,7 @@ module euler_initial_data_mod
     use read_parameters_mod
     use coordinate_conversions_mod
     use patch_mod
+    use jacobian_mod, only: compute_jacobian
     implicit none
 
     contains
@@ -21,6 +22,7 @@ module euler_initial_data_mod
         real(dp) :: h_22, h_23, h_33 ! Covariant Metric components
         real(dp) :: K
         real(dp) :: h, b
+        real(dp) :: u2_phys, u3_phys, Jac(2,2)
         integer :: p, i, j
         real(dp), parameter :: pi = acos(-1.0_dp)
 
@@ -72,10 +74,32 @@ module euler_initial_data_mod
                     h_22 = R**(2)*(D**(2.0_dp)*C**(4.0_dp))/(delta**(2.0_dp))
                     h_23 = R**(2)*(-X*Y*C**(2.0_dp)*D**(2.0_dp))/(delta**(2.0_dp))
                     h_33 = R**(2)*(C**(2.0_dp)*D**(4.0_dp))/(delta**(2.0_dp))
+
+
+
+                    !-------------------------
+                    ! Kelvin-Helmholtz Data
+                    !-------------------------
+
+                    mu = 1.0_dp + 0.5_dp*(tanh((theta-70.0_dp*pi/180.0_dp)/0.08_dp) - tanh((theta-110.0_dp*pi/180.0_dp)/0.08_dp))
+                    u2_phys = -0.0_dp*sin(2.0_dp*phi)*(exp(-(theta-70.0_dp*pi/180.0_dp)**2/0.04_dp) + exp(-(theta-110.0_dp*pi/180.0_dp)**2/0.04_dp))
+                    u3_phys = sqrt(K)/4.0_dp*(tanh((theta-70.0_dp*pi/180.0_dp)/0.08_dp) - tanh((theta-110.0_dp*pi/180.0_dp)/0.08_dp) -1.0_dp)
+
+                    call compute_jacobian(p,0,theta,phi,Jac)
+                    u2 = Jac(1,1)*u2_phys + Jac(1,2)*u3_phys
+                    u3 = Jac(2,1)*u2_phys + Jac(2,2)*u3_phys
+
+
+                    !-------------------------
+                    ! Velocity Perturbations
+                    !-------------------------
                 
                     ! Set initial velocity
-                    u2 = 0.0_dp
-                    u3 = 0.0_dp
+                    ! u2 = 0.0_dp
+                    ! u3 = 0.0_dp
+
+                    ! Odd Vector Spherical Harmonic perturbation (see Keeble-Pretorius 2025)
+                    ! u2 = -1e-2_dp * (1.0_dp/(2.0_dp*R**2))*sqrt(3.0_dp/pi)*sin(theta)
 
                     ! Set u2/u3 to Gaussian bump function
                     ! u2 = 0.1_dp*exp(-b*( (xcart-xcart0)**(2.0_dp) &
@@ -101,12 +125,38 @@ module euler_initial_data_mod
                         exit
                     end if
 
-
-                    ! Set density to a Gaussian bump function:
-                    mu = 1.0_dp + h*exp(-b*( (xcart-xcart0)**(2.0_dp) &
-                        + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
-
+                    !-------------------------
+                    ! Density Perturbation
+                    !-------------------------
+                    ! Constant Density
                     ! mu = 1.0_dp 
+
+                    ! Gaussian Perturbation:
+                    ! mu = 1.0_dp + h*exp(-b*( (xcart-xcart0)**(2.0_dp) &
+                    !     + (ycart-ycart0)**(2.0_dp) + (zcart-zcart0)**(2.0_dp)))
+
+                    ! mu = 1.0_dp
+                    ! if (p==1 .and. xc<= pi/8.0_dp .and. xc >= 0.0_dp .and. yc<= pi/8.0_dp .and. yc >= -pi/8.0_dp ) then
+
+                    !     mu = 2.0_dp
+                    !     u2 = 0.2_dp
+                    !     u3 = 0.0_dp
+                    
+                    ! end if
+
+                    ! if (p==1 .and. xc<0.0_dp .and. xc >= -pi/8.0_dp .and. yc<= pi/8.0_dp .and. yc >= -pi/8.0_dp ) then
+
+                    !     mu = 1.0_dp
+                    !     u2 = -0.2_dp
+                    !     u3 = 0.0_dp
+                    
+                    ! end if
+
+                    !!! Spherical Harmonic Perturbations
+                    
+                    ! Y_{1}^{0} perturbation:
+                    ! mu = 1.0_dp + 1e-3_dp*(0.5_dp*sqrt(3.0_dp/pi)*cos(theta))
+
                     
 
                     ! Set conserved variables:

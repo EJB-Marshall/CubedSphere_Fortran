@@ -66,7 +66,7 @@ module hdf5_IO_mod
         ! Dimension properties for dataspace of dataset
         dims_soln = (/ Nx, Ny, Nvar, 0 /)
         maxdims_soln = (/ int(Nx,8), int(Ny,8),int(Nvar,8),H5S_UNLIMITED_F /)
-        chunk_dims_soln = (/ Nx,Ny, Nvar, buffer_size /)
+        chunk_dims_soln = (/ Nx,Ny, Nvar, 1 /)
         dims_coords = (/ Nx, Ny /)
 
 

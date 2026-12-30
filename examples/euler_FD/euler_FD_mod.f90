@@ -194,7 +194,7 @@ module euler_FD_mod
                 ! Primitive recovery
 
                 Gamma2 = (1.0_dp - 2.0_dp*this%K*(1.0_dp + this%K)*Q + sqrt(1.0_dp - 4.0_dp*this%K*Q))&
-                            /(2.0_dp*(1.0_dp - 2.0_dp*(1.0_dp + this%K)*(1.0_dp + this%K)*Q))
+                            /(2.0_dp*(1.0_dp - (1.0_dp + this%K)*(1.0_dp + this%K)*Q))
                 
                 mu = T_00/(Gamma2*(this%K +1.0_dp) -this%K)
 

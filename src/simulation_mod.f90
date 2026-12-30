@@ -35,7 +35,7 @@ module simulation_mod
         real(dp) :: dt, tsave, CS_max
 
         !# File and Storage Buffer Variables
-        integer, parameter :: buffer_size = 1000
+        integer, parameter :: buffer_size = 200
         real(dp), allocatable :: solution_buffer(:,:,:,:,:), du(:,:,:,:), norm(:)
         real(dp) :: time_buffer(buffer_size), l2norm_buffer(3,buffer_size), &
                     h3_x_norm_buffer(3,buffer_size), h3_y_norm_buffer(3,buffer_size), &
